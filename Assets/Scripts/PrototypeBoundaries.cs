@@ -2,13 +2,15 @@ using UnityEngine;
 
 /// <summary>
 /// Creates two temporary prototype walls at runtime.
-/// The clear space between their inner faces is three world units (three metres).
+/// There are three metres of clear space between the inner faces,
+/// and each wall stops three metres before both ends of the floor.
 /// </summary>
 public static class PrototypeBoundaries
 {
     private const float WallHeight = 6f;
     private const float WallThickness = 2f;
     private const float ClearGap = 3f;
+    private const float EndMargin = 3f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreateBoundaries()
@@ -23,18 +25,27 @@ public static class PrototypeBoundaries
         }
 
         Bounds bounds = floorRenderer.bounds;
+        float wallLength = bounds.size.x - EndMargin * 2f;
+
+        if (wallLength <= 0f)
+        {
+            Debug.LogError("Zavod: The Plane is too short for the requested boundary end margins.");
+            return;
+        }
+
         float centerY = bounds.max.y + WallHeight * 0.5f;
         float offset = ClearGap * 0.5f + WallThickness * 0.5f;
+        Vector3 wallScale = new Vector3(wallLength, WallHeight, WallThickness);
 
         CreateWall(
             "Boundary North",
             new Vector3(bounds.center.x, centerY, bounds.center.z + offset),
-            new Vector3(bounds.size.x, WallHeight, WallThickness));
+            wallScale);
 
         CreateWall(
             "Boundary South",
             new Vector3(bounds.center.x, centerY, bounds.center.z - offset),
-            new Vector3(bounds.size.x, WallHeight, WallThickness));
+            wallScale);
     }
 
     private static void CreateWall(string wallName, Vector3 position, Vector3 scale)
