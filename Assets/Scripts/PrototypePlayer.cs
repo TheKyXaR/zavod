@@ -11,12 +11,14 @@ public sealed class PrototypePlayer : MonoBehaviour
     private float pitch;
     private float verticalVelocity;
     private GameObject heldWheel;
+    private bool heldWheelProcessed;
 
     private const float WalkSpeed = 5f;
     private const float RunSpeed = 8f;
     private const float JumpHeight = 1.2f;
     private const float Gravity = -20f;
     private const float MouseSensitivity = 2f;
+    private const float WheelThickness = 0.22f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreatePlayer()
@@ -113,6 +115,7 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         PrototypeBoxTargeting pallet = hit.collider.GetComponent<PrototypeBoxTargeting>();
         PrototypeMachine machine = hit.collider.GetComponentInParent<PrototypeMachine>();
+        bool hitRollers = hit.collider.GetComponentInParent<Transform>().name == "Grey Exit Block";
 
         if (heldWheel == null)
         {
@@ -128,13 +131,41 @@ public sealed class PrototypePlayer : MonoBehaviour
             return;
         }
 
+        // Only a processed wheel can be placed on top of the grey rollers block.
+        if (heldWheelProcessed && hitRollers && hit.normal.y > 0.5f)
+        {
+            PlaceProcessedWheelOnRollers(hit);
+            return;
+        }
+
         if (machine != null && machine.CanAcceptWheel)
         {
             machine.StartWork();
             Destroy(heldWheel);
             heldWheel = null;
+            heldWheelProcessed = false;
             Debug.Log("Zavod: wheel installed. Machine cycle started.");
         }
+    }
+
+    private void PlaceProcessedWheelOnRollers(RaycastHit hit)
+    {
+        if (heldWheel == null)
+            return;
+
+        GameObject placedWheel = heldWheel;
+        placedWheel.transform.SetParent(null, true);
+
+        // Lay the wheel flat on the top surface of the grey block.
+        placedWheel.transform.position = new Vector3(
+            hit.point.x,
+            hit.collider.bounds.max.y + WheelThickness * 0.5f,
+            hit.point.z);
+        placedWheel.transform.rotation = Quaternion.identity;
+
+        heldWheel = null;
+        heldWheelProcessed = false;
+        Debug.Log("Zavod: processed wheel placed on the rollers.");
     }
 
     private void CreateHeldWheel(bool processed)
@@ -172,6 +203,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         }
 
         heldWheel = wheelRoot;
+        heldWheelProcessed = processed;
     }
 
     private static void SetObjectColor(GameObject target, Color color)
