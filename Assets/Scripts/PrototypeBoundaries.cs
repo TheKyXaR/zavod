@@ -1,16 +1,18 @@
 using UnityEngine;
 
 /// <summary>
-/// Creates two temporary prototype walls at runtime.
-/// The clear space between their inner faces is five metres.
-/// Each wall is three metres long.
+/// Creates two temporary blue prototype walls at runtime.
+/// The clear gap between their inner faces is seven metres.
+/// Each wall is five metres long and two metres thick.
 /// </summary>
 public static class PrototypeBoundaries
 {
     private const float WallHeight = 6f;
     private const float WallThickness = 2f;
-    private const float ClearGap = 5f;
-    private const float WallLength = 3f;
+    private const float ClearGap = 7f;
+    private const float WallLength = 5f;
+
+    private static readonly Color WallColor = new Color(0.12f, 0.35f, 0.9f);
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreateBoundaries()
@@ -29,15 +31,10 @@ public static class PrototypeBoundaries
         float offset = ClearGap * 0.5f + WallThickness * 0.5f;
         Vector3 wallScale = new Vector3(WallLength, WallHeight, WallThickness);
 
-        CreateWall(
-            "Boundary North",
-            new Vector3(bounds.center.x, centerY, bounds.center.z + offset),
-            wallScale);
-
-        CreateWall(
-            "Boundary South",
-            new Vector3(bounds.center.x, centerY, bounds.center.z - offset),
-            wallScale);
+        CreateWall("Boundary North",
+            new Vector3(bounds.center.x, centerY, bounds.center.z + offset), wallScale);
+        CreateWall("Boundary South",
+            new Vector3(bounds.center.x, centerY, bounds.center.z - offset), wallScale);
     }
 
     private static void CreateWall(string wallName, Vector3 position, Vector3 scale)
@@ -50,5 +47,16 @@ public static class PrototypeBoundaries
         wall.transform.position = position;
         wall.transform.rotation = Quaternion.identity;
         wall.transform.localScale = scale;
+
+        Renderer wallRenderer = wall.GetComponent<Renderer>();
+        if (wallRenderer != null)
+        {
+            Material material = wallRenderer.material;
+            material.color = WallColor;
+            if (material.HasProperty("_BaseColor"))
+                material.SetColor("_BaseColor", WallColor);
+            if (material.HasProperty("_Color"))
+                material.SetColor("_Color", WallColor);
+        }
     }
 }
