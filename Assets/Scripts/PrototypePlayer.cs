@@ -170,7 +170,11 @@ public sealed class PrototypePlayer : MonoBehaviour
                 PickUpYellowWheel(rollerWheel);
             }
             else if (pallet != null)
-                CreateHeldWheel(false);
+            {
+                PrototypePalletInventory inventory = pallet.GetComponent<PrototypePalletInventory>();
+                if (inventory != null && inventory.TryTakeWheel())
+                    CreateHeldWheel(false);
+            }
             else if (machine != null && machine.IsComplete)
             {
                 bool defective = machine.IsDefective;
