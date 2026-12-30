@@ -1,9 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Creates two temporary blue prototype walls at runtime and displays the
-/// same CNC machine image on the inward-facing side of each wall.
-/// Place the image at Assets/Resources/CNC_Machine_Front.jpg.
+/// Creates temporary prototype boundaries and two black storage boxes at runtime.
 /// </summary>
 public static class PrototypeBoundaries
 {
@@ -12,7 +10,14 @@ public static class PrototypeBoundaries
     private const float ClearGap = 7f;
     private const float WallLength = 5f;
 
+    // Storage boxes: eye-level height, same dimensions, with a narrow non-passable gap.
+    private const float BoxHeight = 1.6f;
+    private const float BoxDepth = 1.5f;
+    private const float BoxWidth = 2.5f;
+    private const float BoxGap = 0.05f;
+
     private static readonly Color WallColor = new Color(0.12f, 0.35f, 0.9f);
+    private static readonly Color BoxColor = Color.black;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreateBoundaries()
@@ -31,79 +36,57 @@ public static class PrototypeBoundaries
         float offset = ClearGap * 0.5f + WallThickness * 0.5f;
         Vector3 wallScale = new Vector3(WallLength, WallHeight, WallThickness);
 
-        GameObject north = CreateWall("Boundary North",
-            new Vector3(bounds.center.x, centerY, bounds.center.z + offset), wallScale);
-        GameObject south = CreateWall("Boundary South",
-            new Vector3(bounds.center.x, centerY, bounds.center.z - offset), wallScale);
+        GameObject north = CreateBox("Boundary North",
+            new Vector3(bounds.center.x, centerY, bounds.center.z + offset), wallScale, WallColor);
+        GameObject south = CreateBox("Boundary South",
+            new Vector3(bounds.center.x, centerY, bounds.center.z - offset), wallScale, WallColor);
 
-        // The north wall faces the corridor toward -Z; the south wall faces +Z.
-        if (north != null)
-            AttachCncImage(north, -1f);
-        if (south != null)
-            AttachCncImage(south, 1f);
+        CreateStorageBoxes(bounds);
+
+        // The old optional image feature is intentionally not used.
     }
 
-    private static GameObject CreateWall(string wallName, Vector3 position, Vector3 scale)
+    private static void CreateStorageBoxes(Bounds floorBounds)
     {
-        GameObject existing = GameObject.Find(wallName);
+        // Place the pair on the +X free side of the central work area.
+        // Their combined width is 5.05 m, leaving only a 5 cm gap.
+        float centerX = floorBounds.center.x + 4.5f;
+        float centerZ = floorBounds.center.z;
+        float centerY = floorBounds.max.y + BoxHeight * 0.5f;
+        float separation = BoxWidth * 0.5f + BoxGap * 0.5f;
+
+        CreateBox("Black Storage Box 1",
+            new Vector3(centerX, centerY, centerZ - separation),
+            new Vector3(BoxDepth, BoxHeight, BoxWidth), BoxColor);
+
+        CreateBox("Black Storage Box 2",
+            new Vector3(centerX, centerY, centerZ + separation),
+            new Vector3(BoxDepth, BoxHeight, BoxWidth), BoxColor);
+    }
+
+    private static GameObject CreateBox(string objectName, Vector3 position, Vector3 scale, Color color)
+    {
+        GameObject existing = GameObject.Find(objectName);
         if (existing != null)
             return existing;
 
-        GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        wall.name = wallName;
-        wall.transform.position = position;
-        wall.transform.rotation = Quaternion.identity;
-        wall.transform.localScale = scale;
+        GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        box.name = objectName;
+        box.transform.position = position;
+        box.transform.rotation = Quaternion.identity;
+        box.transform.localScale = scale;
 
-        Renderer wallRenderer = wall.GetComponent<Renderer>();
-        if (wallRenderer != null)
+        Renderer boxRenderer = box.GetComponent<Renderer>();
+        if (boxRenderer != null)
         {
-            Material material = wallRenderer.material;
-            material.color = WallColor;
+            Material material = boxRenderer.material;
+            material.color = color;
             if (material.HasProperty("_BaseColor"))
-                material.SetColor("_BaseColor", WallColor);
+                material.SetColor("_BaseColor", color);
             if (material.HasProperty("_Color"))
-                material.SetColor("_Color", WallColor);
+                material.SetColor("_Color", color);
         }
 
-        return wall;
-    }
-
-    private static void AttachCncImage(GameObject wall, float inwardZDirection)
-    {
-        Texture2D texture = Resources.Load<Texture2D>("CNC_Machine_Front");
-        if (texture == null)
-        {
-            Debug.LogWarning("Zavod: CNC image not found. Add CNC_Machine_Front.jpg to Assets/Resources/.");
-            return;
-        }
-
-        string displayName = wall.name + " CNC Image";
-        if (wall.transform.Find(displayName) != null)
-            return;
-
-        GameObject display = GameObject.CreatePrimitive(PrimitiveType.Quad);
-        display.name = displayName;
-        display.transform.position = wall.transform.position
-            + Vector3.forward * inwardZDirection * (WallThickness * 0.5f + 0.006f);
-        display.transform.rotation = inwardZDirection > 0f
-            ? Quaternion.identity
-            : Quaternion.Euler(0f, 180f, 0f);
-        display.transform.localScale = new Vector3(WallLength - 0.25f, WallHeight - 0.25f, 1f);
-
-        Collider displayCollider = display.GetComponent<Collider>();
-        if (displayCollider != null)
-            Object.Destroy(displayCollider);
-
-        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-        if (shader == null)
-            shader = Shader.Find("Unlit/Texture");
-        if (shader == null)
-            shader = Shader.Find("Sprites/Default");
-
-        Material imageMaterial = new Material(shader);
-        imageMaterial.mainTexture = texture;
-        imageMaterial.color = Color.white;
-        display.GetComponent<Renderer>().material = imageMaterial;
+        return box;
     }
 }
