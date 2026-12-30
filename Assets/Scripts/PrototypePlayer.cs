@@ -14,6 +14,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     private bool heldWheelProcessed;
     private bool heldWheelDefective;
     private int machineCycleCount;
+    private bool isPaused;
 
     private const float WalkSpeed = 5f;
     private const float RunSpeed = 8f;
@@ -85,25 +86,60 @@ public sealed class PrototypePlayer : MonoBehaviour
 
     private void Update()
     {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            SetPaused(!isPaused);
+            return;
+        }
+
+        if (isPaused)
+            return;
+
         Look();
         Move();
 
         // All wheel interactions use the left mouse button.
         if (Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButtonDown(0))
             TryInteract();
+    }
 
-        if (Input.GetKeyDown(KeyCode.Escape))
-        {
-            bool locked = Cursor.lockState == CursorLockMode.Locked;
-            Cursor.lockState = locked ? CursorLockMode.None : CursorLockMode.Locked;
-            Cursor.visible = locked;
-        }
+    private void SetPaused(bool paused)
+    {
+        isPaused = paused;
+        Time.timeScale = isPaused ? 0f : 1f;
+        Cursor.lockState = isPaused ? CursorLockMode.None : CursorLockMode.Locked;
+        Cursor.visible = isPaused;
+    }
 
-        if (Input.GetMouseButtonDown(0) && Cursor.lockState != CursorLockMode.Locked)
-        {
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-        }
+    private void OnGUI()
+    {
+        if (!isPaused)
+            return;
+
+        const float panelWidth = 440f;
+        const float panelHeight = 190f;
+        Rect panel = new Rect(
+            (Screen.width - panelWidth) * 0.5f,
+            (Screen.height - panelHeight) * 0.5f,
+            panelWidth,
+            panelHeight);
+
+        GUI.Box(panel, "Пауза — налаштування тесту");
+
+        float greenChance = PrototypeRollerWheel.GreenChancePercent;
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 48f, panelWidth - 48f, 24f),
+            "Шанс зеленого результату: " + Mathf.RoundToInt(greenChance) + "%");
+
+        greenChance = GUI.HorizontalSlider(
+            new Rect(panel.x + 24f, panel.y + 82f, panelWidth - 48f, 24f),
+            greenChance, 0f, 100f);
+        PrototypeRollerWheel.GreenChancePercent = greenChance;
+
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 112f, panelWidth - 48f, 24f),
+            "Жовтий результат: " + (100 - Mathf.RoundToInt(greenChance)) + "%");
+
+        if (GUI.Button(new Rect(panel.x + 145f, panel.y + 145f, 150f, 30f), "Продовжити"))
+            SetPaused(false);
     }
 
     private void TryInteract()
