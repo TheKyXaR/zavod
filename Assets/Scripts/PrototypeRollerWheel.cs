@@ -26,6 +26,8 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
     private Transform player;
     private Action onSuccessfulExit;
 
+    public static float GreenChancePercent { get; set; } = 50f;
+
     public bool CanBePickedUp => result == RollerResult.Yellow;
 
     public void BeginProcessing(Bounds bounds, Transform playerTransform, Renderer bodyRenderer, Action successfulExitCallback)
@@ -42,7 +44,7 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
         yield return new WaitForSeconds(ProcessingDuration);
 
         // Equal probability: 0 = yellow (retry), 1 = green (successful output).
-        bool successful = UnityEngine.Random.value >= 0.5f;
+        bool successful = UnityEngine.Random.value * 100f < GreenChancePercent;
         if (successful)
         {
             result = RollerResult.Green;
