@@ -12,6 +12,8 @@ public sealed class PrototypePlayer : MonoBehaviour
     private float verticalVelocity;
     private GameObject heldWheel;
     private bool heldWheelProcessed;
+    private bool heldWheelDefective;
+    private int machineCycleCount;
 
     private const float WalkSpeed = 5f;
     private const float RunSpeed = 8f;
@@ -117,6 +119,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         PrototypeMachine machine = hit.collider.GetComponentInParent<PrototypeMachine>();
         PrototypeRollerWheel rollerWheel = hit.collider.GetComponentInParent<PrototypeRollerWheel>();
         bool hitRollers = hit.collider.gameObject.name == "Grey Exit Block";
+        bool hitDefectPlate = hit.collider.gameObject.name == "Red Defect Scrap Plate";
 
         if (heldWheel == null)
         {
@@ -128,16 +131,29 @@ public sealed class PrototypePlayer : MonoBehaviour
                 CreateHeldWheel(false);
             else if (machine != null && machine.IsComplete)
             {
+                bool defective = machine.IsDefective;
                 machine.TakeProcessedWheel();
                 CreateHeldWheel(true);
-                Debug.Log("Zavod: processed wheel taken from the machine.");
+                heldWheelDefective = defective;
+                if (defective)
+                    SetObjectColor(heldWheel.transform.Find("Black Wheel Body").gameObject, Color.red);
+                Debug.Log(defective
+                    ? "Zavod: defective red wheel taken from the machine."
+                    : "Zavod: processed wheel taken from the machine.");
             }
 
             return;
         }
 
-        // Only a processed wheel can be placed on top of the grey rollers block.
-        if (heldWheelProcessed && hitRollers && hit.normal.y > 0.5f)
+        // Defective red wheels are stored on the dedicated red floor plate.
+        if (heldWheelDefective && hitDefectPlate && hit.normal.y > 0.5f)
+        {
+            PlaceDefectiveWheelOnPlate(hit);
+            return;
+        }
+
+        // Only a non-defective processed wheel can be placed on the rollers.
+        if (heldWheelProcessed && !heldWheelDefective && hitRollers && hit.normal.y > 0.5f)
         {
             PlaceProcessedWheelOnRollers(hit);
             return;
@@ -145,11 +161,14 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         if (machine != null && machine.CanAcceptWheel)
         {
-            machine.StartWork();
+            machineCycleCount++;
+            bool becomesDefective = machineCycleCount >= 4;
+            machine.StartWork(becomesDefective);
             Destroy(heldWheel);
             heldWheel = null;
             heldWheelProcessed = false;
-            Debug.Log("Zavod: wheel installed. Machine cycle started.");
+            heldWheelDefective = false;
+            Debug.Log("Zavod: wheel installed. Machine cycle " + machineCycleCount + " started.");
         }
     }
 
@@ -176,7 +195,31 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         heldWheel = null;
         heldWheelProcessed = false;
+        heldWheelDefective = false;
         Debug.Log("Zavod: wheel placed on the rollers. Processing started for 3 seconds.");
+    }
+
+    private void PlaceDefectiveWheelOnPlate(RaycastHit hit)
+    {
+        if (heldWheel == null)
+            return;
+
+        GameObject defectiveWheel = heldWheel;
+        defectiveWheel.transform.SetParent(null, true);
+        defectiveWheel.transform.position = new Vector3(
+            hit.point.x,
+            hit.collider.bounds.max.y + WheelThickness * 0.5f,
+            hit.point.z);
+        defectiveWheel.transform.rotation = Quaternion.identity;
+
+        BoxCollider wheelCollider = defectiveWheel.AddComponent<BoxCollider>();
+        wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
+
+        heldWheel = null;
+        heldWheelProcessed = false;
+        heldWheelDefective = false;
+        machineCycleCount = 0;
+        Debug.Log("Zavod: defective wheel placed on the red scrap plate. Wheel cycle counter reset.");
     }
 
 
@@ -231,6 +274,7 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         heldWheel = wheelRoot;
         heldWheelProcessed = processed;
+        heldWheelDefective = false;
     }
 
     private static void SetObjectColor(GameObject target, Color color)
