@@ -41,6 +41,11 @@ public static class PrototypeBoundaries
         GameObject south = CreateBox("Boundary South",
             new Vector3(bounds.center.x, centerY, bounds.center.z - offset), wallScale, WallColor);
 
+        if (north.GetComponent<PrototypeMachine>() == null)
+            north.AddComponent<PrototypeMachine>();
+        if (south.GetComponent<PrototypeMachine>() == null)
+            south.AddComponent<PrototypeMachine>();
+
         CreateStorageBoxes(bounds);
         CreateExitBlock(bounds);
 
