@@ -85,7 +85,7 @@ public static class PrototypeBoundaries
         Vector3 position = new Vector3(
             -8.5f,
             floorBounds.max.y + height * 0.5f,
-            6f);
+            floorBounds.center.z);
 
         CreateBox("Grey Exit Block", position,
             new Vector3(length, height, width),
@@ -102,7 +102,7 @@ public static class PrototypeBoundaries
         Vector3 position = new Vector3(
             2.05f,
             1f,
-            floorBounds.center.z);
+            6f);
 
         CreateBox("Red Defect Scrap Plate", position,
             new Vector3(plateSize, plateThickness, plateSize),
