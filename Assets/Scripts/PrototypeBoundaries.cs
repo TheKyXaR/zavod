@@ -42,6 +42,7 @@ public static class PrototypeBoundaries
             new Vector3(bounds.center.x, centerY, bounds.center.z - offset), wallScale, WallColor);
 
         CreateStorageBoxes(bounds);
+        CreateExitBlock(bounds);
 
         // The old optional image feature is intentionally not used.
     }
@@ -67,6 +68,25 @@ public static class PrototypeBoundaries
             first.AddComponent<PrototypeBoxTargeting>();
         if (second.GetComponent<PrototypeBoxTargeting>() == null)
             second.AddComponent<PrototypeBoxTargeting>();
+    }
+
+
+    private static void CreateExitBlock(Bounds floorBounds)
+    {
+        const float length = 7f;
+        const float width = 3f;
+        const float height = 1.6f;
+
+        // The only exit is on the +X side. The block begins at the work-area
+        // centerline and extends outward along +X, centered across the opening.
+        Vector3 position = new Vector3(
+            floorBounds.center.x + length * 0.5f,
+            floorBounds.max.y + height * 0.5f,
+            floorBounds.center.z);
+
+        CreateBox("Grey Exit Block", position,
+            new Vector3(length, height, width),
+            new Color(0.38f, 0.38f, 0.38f));
     }
 
     private static GameObject CreateBox(string objectName, Vector3 position, Vector3 scale, Color color)
