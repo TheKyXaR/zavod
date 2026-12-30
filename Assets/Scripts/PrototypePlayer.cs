@@ -115,11 +115,16 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         PrototypeBoxTargeting pallet = hit.collider.GetComponent<PrototypeBoxTargeting>();
         PrototypeMachine machine = hit.collider.GetComponentInParent<PrototypeMachine>();
-        bool hitRollers = hit.collider.GetComponentInParent<Transform>().name == "Grey Exit Block";
+        PrototypeRollerWheel rollerWheel = hit.collider.GetComponentInParent<PrototypeRollerWheel>();
+        bool hitRollers = hit.collider.gameObject.name == "Grey Exit Block";
 
         if (heldWheel == null)
         {
-            if (pallet != null)
+            if (rollerWheel != null && rollerWheel.CanBePickedUp)
+            {
+                PickUpYellowWheel(rollerWheel);
+            }
+            else if (pallet != null)
                 CreateHeldWheel(false);
             else if (machine != null && machine.IsComplete)
             {
@@ -163,9 +168,31 @@ public sealed class PrototypePlayer : MonoBehaviour
             hit.point.z);
         placedWheel.transform.rotation = Quaternion.identity;
 
+        Renderer wheelBody = placedWheel.transform.Find("Black Wheel Body")?.GetComponent<Renderer>();
+        BoxCollider wheelCollider = placedWheel.AddComponent<BoxCollider>();
+        wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
+        PrototypeRollerWheel rollerWheel = placedWheel.AddComponent<PrototypeRollerWheel>();
+        rollerWheel.BeginProcessing(hit.collider.bounds, transform, wheelBody);
+
         heldWheel = null;
         heldWheelProcessed = false;
-        Debug.Log("Zavod: processed wheel placed on the rollers.");
+        Debug.Log("Zavod: wheel placed on the rollers. Processing started for 3 seconds.");
+    }
+
+
+    private void PickUpYellowWheel(PrototypeRollerWheel rollerWheel)
+    {
+        if (rollerWheel == null || !rollerWheel.CanBePickedUp || playerCamera == null)
+            return;
+
+        GameObject wheelObject = rollerWheel.gameObject;
+        rollerWheel.PickUp(
+            playerCamera,
+            new Vector3(0.42f, -0.32f, 0.75f),
+            Quaternion.Euler(0f, 0f, 90f));
+
+        heldWheel = wheelObject;
+        heldWheelProcessed = false;
     }
 
     private void CreateHeldWheel(bool processed)
