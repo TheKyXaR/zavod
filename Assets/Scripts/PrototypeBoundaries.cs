@@ -45,14 +45,13 @@ public static class PrototypeBoundaries
         if (south.GetComponent<PrototypeMachine>() == null)
             south.AddComponent<PrototypeMachine>();
 
-        // Add one small vertical yellow note plate to the north machine,
-        // facing into the working area so the player can target it with the mouse.
+        // Add one small vertical yellow note plate to the north machine.
         GameObject notePlate = CreateBox("Yellow Machine Note Plate",
             north.transform.position,
             new Vector3(0.15f, 0.15f, 0.08f),
             new Color(1f, 0.78f, 0.12f));
         notePlate.transform.SetParent(north.transform, false);
-        notePlate.transform.localPosition = new Vector3(0.23f, 0f, -0.05f);
+        notePlate.transform.localPosition = new Vector3(0.23f, 0f, -0.5f);
         if (notePlate.GetComponent<MachineNoteBoard>() == null)
             notePlate.AddComponent<MachineNoteBoard>();
 
