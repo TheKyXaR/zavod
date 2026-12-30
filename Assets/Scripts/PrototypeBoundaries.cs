@@ -55,13 +55,18 @@ public static class PrototypeBoundaries
         float centerY = floorBounds.max.y + BoxHeight * 0.5f;
         float separation = BoxWidth * 0.5f + BoxGap * 0.5f;
 
-        CreateBox("Black Storage Box 1",
+        GameObject first = CreateBox("Black Storage Box 1",
             new Vector3(centerX, centerY, centerZ - separation),
             new Vector3(BoxDepth, BoxHeight, BoxWidth), BoxColor);
 
-        CreateBox("Black Storage Box 2",
+        GameObject second = CreateBox("Black Storage Box 2",
             new Vector3(centerX, centerY, centerZ + separation),
             new Vector3(BoxDepth, BoxHeight, BoxWidth), BoxColor);
+
+        if (first.GetComponent<PrototypeBoxTargeting>() == null)
+            first.AddComponent<PrototypeBoxTargeting>();
+        if (second.GetComponent<PrototypeBoxTargeting>() == null)
+            second.AddComponent<PrototypeBoxTargeting>();
     }
 
     private static GameObject CreateBox(string objectName, Vector3 position, Vector3 scale, Color color)
