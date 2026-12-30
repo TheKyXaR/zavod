@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -23,14 +24,16 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
     private Renderer wheelBody;
     private Bounds rollersBounds;
     private Transform player;
+    private Action onSuccessfulExit;
 
     public bool CanBePickedUp => result == RollerResult.Yellow;
 
-    public void BeginProcessing(Bounds bounds, Transform playerTransform, Renderer bodyRenderer)
+    public void BeginProcessing(Bounds bounds, Transform playerTransform, Renderer bodyRenderer, Action successfulExitCallback)
     {
         rollersBounds = bounds;
         player = playerTransform;
         wheelBody = bodyRenderer;
+        onSuccessfulExit = successfulExitCallback;
         StartCoroutine(ProcessWheel());
     }
 
@@ -71,6 +74,7 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
         }
 
         Debug.Log("Zavod: green wheel reached the end of the rollers and disappeared.");
+        onSuccessfulExit?.Invoke();
         Destroy(gameObject);
     }
 
