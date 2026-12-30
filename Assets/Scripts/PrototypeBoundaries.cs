@@ -77,10 +77,19 @@ public static class PrototypeBoundaries
         const float width = 3f;
         const float height = 1.6f;
 
-        // The only exit is on the +X side. The block begins at the work-area
-        // centerline and extends outward along +X, centered across the opening.
+        // The only exit is on the +X side. Start the block beyond the
+        // outside edge of the two black storage boxes so it does not cross them.
+        // Storage boxes are centered at +4.5 X and have 1.5 m depth.
+        const float storageBoxesCenterOffsetX = 4.5f;
+        const float storageBoxesDepth = 1.5f;
+        const float clearGapAfterBoxes = 0.1f;
+        float blockStartX = floorBounds.center.x
+            + storageBoxesCenterOffsetX
+            + storageBoxesDepth * 0.5f
+            + clearGapAfterBoxes;
+
         Vector3 position = new Vector3(
-            floorBounds.center.x + length * 0.5f,
+            blockStartX + length * 0.5f,
             floorBounds.max.y + height * 0.5f,
             floorBounds.center.z);
 
