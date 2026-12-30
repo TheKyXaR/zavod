@@ -81,7 +81,7 @@ public static class PrototypeBoundaries
         // The grey exit block belongs on the opposite side, extending outward
         // from the work-area center along -X.
         Vector3 position = new Vector3(
-            floorBounds.center.x - length * 0.5f,
+            -8.5f,
             floorBounds.max.y + height * 0.5f,
             floorBounds.center.z);
 
