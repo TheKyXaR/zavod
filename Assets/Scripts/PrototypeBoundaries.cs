@@ -11,7 +11,7 @@ public static class PrototypeBoundaries
     private const float WallLength = 5f;
 
     // Storage boxes: eye-level height, same dimensions, with a narrow non-passable gap.
-    private const float BoxHeight = 1.6f;
+    private const float BoxHeight = 3f;
     private const float BoxDepth = 1.5f;
     private const float BoxWidth = 2.5f;
     private const float BoxGap = 0.05f;
