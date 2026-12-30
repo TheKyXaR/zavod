@@ -69,6 +69,11 @@ public static class PrototypeBoundaries
             first.AddComponent<PrototypeBoxTargeting>();
         if (second.GetComponent<PrototypeBoxTargeting>() == null)
             second.AddComponent<PrototypeBoxTargeting>();
+
+        if (first.GetComponent<PrototypePalletInventory>() == null)
+            first.AddComponent<PrototypePalletInventory>();
+        if (second.GetComponent<PrototypePalletInventory>() == null)
+            second.AddComponent<PrototypePalletInventory>();
     }
 
     private static void CreateExitBlock(Bounds floorBounds)
@@ -80,7 +85,7 @@ public static class PrototypeBoundaries
         Vector3 position = new Vector3(
             -8.5f,
             floorBounds.max.y + height * 0.5f,
-            floorBounds.center.z);
+            6f);
 
         CreateBox("Grey Exit Block", position,
             new Vector3(length, height, width),
