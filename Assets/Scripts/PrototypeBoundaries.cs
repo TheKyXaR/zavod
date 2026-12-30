@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Creates temporary prototype boundaries and two black storage boxes at runtime.
+/// Creates temporary prototype boundaries, storage boxes, rollers and a defect-scrap plate.
 /// </summary>
 public static class PrototypeBoundaries
 {
@@ -10,7 +10,6 @@ public static class PrototypeBoundaries
     private const float ClearGap = 7f;
     private const float WallLength = 5f;
 
-    // Storage boxes: eye-level height, same dimensions, with a narrow non-passable gap.
     private const float BoxHeight = 3f;
     private const float BoxDepth = 1.5f;
     private const float BoxWidth = 2.5f;
@@ -48,14 +47,11 @@ public static class PrototypeBoundaries
 
         CreateStorageBoxes(bounds);
         CreateExitBlock(bounds);
-
-        // The old optional image feature is intentionally not used.
+        CreateDefectScrapPlate(bounds);
     }
 
     private static void CreateStorageBoxes(Bounds floorBounds)
     {
-        // Place the pair on the +X free side of the central work area.
-        // Their combined width is 5.05 m, leaving only a 5 cm gap.
         float centerX = floorBounds.center.x + 4.5f;
         float centerZ = floorBounds.center.z;
         float centerY = floorBounds.max.y + BoxHeight * 0.5f;
@@ -75,16 +71,12 @@ public static class PrototypeBoundaries
             second.AddComponent<PrototypeBoxTargeting>();
     }
 
-
     private static void CreateExitBlock(Bounds floorBounds)
     {
         const float length = 7f;
         const float width = 3f;
         const float height = 1.6f;
 
-        // The black storage boxes are on the +X side of the work area.
-        // The grey exit block belongs on the opposite side, extending outward
-        // from the work-area center along -X.
         Vector3 position = new Vector3(
             -8.5f,
             floorBounds.max.y + height * 0.5f,
@@ -93,6 +85,23 @@ public static class PrototypeBoundaries
         CreateBox("Grey Exit Block", position,
             new Vector3(length, height, width),
             new Color(0.38f, 0.38f, 0.38f));
+    }
+
+    private static void CreateDefectScrapPlate(Bounds floorBounds)
+    {
+        const float plateSize = 1f;
+        const float plateThickness = 0.08f;
+        float boxesCenterX = floorBounds.center.x + 4.5f;
+
+        // Place the one-metre red plate on the floor just to the inner/left side of the black boxes.
+        Vector3 position = new Vector3(
+            boxesCenterX - BoxDepth * 0.5f - plateSize * 0.5f - 0.15f,
+            floorBounds.max.y + plateThickness * 0.5f,
+            floorBounds.center.z);
+
+        CreateBox("Red Defect Scrap Plate", position,
+            new Vector3(plateSize, plateThickness, plateSize),
+            new Color(0.85f, 0.05f, 0.05f));
     }
 
     private static GameObject CreateBox(string objectName, Vector3 position, Vector3 scale, Color color)
