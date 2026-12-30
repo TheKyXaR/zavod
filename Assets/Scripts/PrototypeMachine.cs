@@ -2,8 +2,8 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Machine cycle: blue when ready, light blue while processing, green when
-/// complete and holding a processed wheel.
+/// Machine cycle: blue when ready, light blue while processing, green when complete,
+/// and red when the wheel reaches its fourth machine cycle and becomes defective.
 /// </summary>
 [RequireComponent(typeof(Renderer))]
 public sealed class PrototypeMachine : MonoBehaviour
@@ -11,14 +11,17 @@ public sealed class PrototypeMachine : MonoBehaviour
     private static readonly Color ReadyColor = new Color(0.12f, 0.35f, 0.9f, 1f);
     private static readonly Color WorkingColor = new Color(0.35f, 0.82f, 1f, 1f);
     private static readonly Color CompleteColor = new Color(0.2f, 0.8f, 0.25f, 1f);
+    private static readonly Color DefectColor = new Color(0.9f, 0.05f, 0.05f, 1f);
     private const float WorkDuration = 3f;
 
     private Renderer machineRenderer;
     private bool isWorking;
     private bool isComplete;
+    private bool isDefective;
 
     public bool IsWorking => isWorking;
     public bool IsComplete => isComplete;
+    public bool IsDefective => isDefective;
     public bool CanAcceptWheel => !isWorking && !isComplete;
 
     private void Awake()
@@ -27,11 +30,12 @@ public sealed class PrototypeMachine : MonoBehaviour
         ApplyColor(ReadyColor);
     }
 
-    public void StartWork()
+    public void StartWork(bool defective)
     {
         if (!CanAcceptWheel)
             return;
 
+        isDefective = defective;
         StartCoroutine(WorkCycle());
     }
 
@@ -42,8 +46,17 @@ public sealed class PrototypeMachine : MonoBehaviour
         yield return new WaitForSeconds(WorkDuration);
         isWorking = false;
         isComplete = true;
-        ApplyColor(CompleteColor);
-        Debug.Log("Zavod: machine cycle completed after 3 seconds.");
+
+        if (isDefective)
+        {
+            ApplyColor(DefectColor);
+            Debug.Log("Zavod: wheel became defective after its fourth machine cycle.");
+        }
+        else
+        {
+            ApplyColor(CompleteColor);
+            Debug.Log("Zavod: machine cycle completed after 3 seconds.");
+        }
     }
 
     public void TakeProcessedWheel()
@@ -54,7 +67,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         isComplete = false;
         isWorking = false;
         ApplyColor(ReadyColor);
-        Debug.Log("Zavod: processed wheel removed. Machine is ready again.");
+        Debug.Log("Zavod: wheel removed. Machine is ready again.");
     }
 
     private void ApplyColor(Color color)
