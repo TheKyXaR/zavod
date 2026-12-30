@@ -84,14 +84,9 @@ public sealed class PrototypePlayer : MonoBehaviour
         Look();
         Move();
 
-        // One-button interaction: pick up from a pallet when empty, otherwise install at a machine.
+        // All wheel interactions use the left mouse button.
         if (Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButtonDown(0))
-        {
-            if (heldWheel == null)
-                TryPickUpWheel();
-            else
-                TryInstallWheel();
-        }
+            TryInteract();
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
@@ -107,66 +102,97 @@ public sealed class PrototypePlayer : MonoBehaviour
         }
     }
 
-    private void TryPickUpWheel()
+    private void TryInteract()
     {
-        if (heldWheel != null || playerCamera == null)
+        if (playerCamera == null)
             return;
 
         Ray ray = new Ray(playerCamera.position, playerCamera.forward);
         if (!Physics.Raycast(ray, out RaycastHit hit, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             return;
 
-        // Both black pallet objects carry this component.
-        if (hit.collider.GetComponent<PrototypeBoxTargeting>() == null)
-            return;
+        PrototypeBoxTargeting pallet = hit.collider.GetComponent<PrototypeBoxTargeting>();
+        PrototypeMachine machine = hit.collider.GetComponentInParent<PrototypeMachine>();
 
-        GameObject wheel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        wheel.name = "Held Black Wheel";
-
-        // Approximate passenger-car wheel dimensions: 68 cm diameter and 22 cm width.
-        // Unity's cylinder axis is local Y; rotate it so the wheel is upright in the player's hands.
-        wheel.transform.SetParent(playerCamera, false);
-        wheel.transform.localPosition = new Vector3(0.42f, -0.32f, 0.75f);
-        wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        wheel.transform.localScale = new Vector3(0.68f, 0.11f, 0.68f);
-
-        Renderer wheelRenderer = wheel.GetComponent<Renderer>();
-        if (wheelRenderer != null)
+        if (heldWheel == null)
         {
-            Material material = wheelRenderer.material;
-            material.color = Color.black;
-            if (material.HasProperty("_BaseColor"))
-                material.SetColor("_BaseColor", Color.black);
-            if (material.HasProperty("_Color"))
-                material.SetColor("_Color", Color.black);
+            if (pallet != null)
+                CreateHeldWheel(false);
+            else if (machine != null && machine.IsComplete)
+            {
+                machine.TakeProcessedWheel();
+                CreateHeldWheel(true);
+                Debug.Log("Zavod: processed wheel taken from the machine.");
+            }
+
+            return;
         }
 
-        // The held object is visual only for now and must not collide with the player or scene.
-        Collider wheelCollider = wheel.GetComponent<Collider>();
-        if (wheelCollider != null)
-            Destroy(wheelCollider);
-
-        heldWheel = wheel;
-        Debug.Log("Zavod: picked up a black wheel from a pallet.");
+        if (machine != null && machine.CanAcceptWheel)
+        {
+            machine.StartWork();
+            Destroy(heldWheel);
+            heldWheel = null;
+            Debug.Log("Zavod: wheel installed. Machine cycle started.");
+        }
     }
 
-    private void TryInstallWheel()
+    private void CreateHeldWheel(bool processed)
     {
-        if (heldWheel == null || playerCamera == null)
+        if (heldWheel != null || playerCamera == null)
             return;
 
-        Ray ray = new Ray(playerCamera.position, playerCamera.forward);
-        if (!Physics.Raycast(ray, out RaycastHit hit, 6f))
+        // The main cylinder is the black tyre. Its axis is turned sideways so
+        // the wheel is upright in the player's hands.
+        GameObject wheelRoot = new GameObject(processed ? "Held Processed Wheel" : "Held Black Wheel");
+        wheelRoot.transform.SetParent(playerCamera, false);
+        wheelRoot.transform.localPosition = new Vector3(0.42f, -0.32f, 0.75f);
+        wheelRoot.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+
+        GameObject tyre = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        tyre.name = "Black Wheel Body";
+        tyre.transform.SetParent(wheelRoot.transform, false);
+        tyre.transform.localPosition = Vector3.zero;
+        tyre.transform.localRotation = Quaternion.identity;
+        tyre.transform.localScale = new Vector3(0.68f, 0.11f, 0.68f);
+        SetObjectColor(tyre, Color.black);
+        RemoveCollider(tyre);
+
+        if (processed)
+        {
+            // A thin grey disc sits flush on one end face of the cylinder.
+            GameObject processedFace = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            processedFace.name = "Grey Processed Wheel Face";
+            processedFace.transform.SetParent(wheelRoot.transform, false);
+            processedFace.transform.localPosition = new Vector3(0f, 0.111f, 0f);
+            processedFace.transform.localRotation = Quaternion.identity;
+            processedFace.transform.localScale = new Vector3(0.675f, 0.004f, 0.675f);
+            SetObjectColor(processedFace, new Color(0.55f, 0.55f, 0.55f, 1f));
+            RemoveCollider(processedFace);
+        }
+
+        heldWheel = wheelRoot;
+    }
+
+    private static void SetObjectColor(GameObject target, Color color)
+    {
+        Renderer targetRenderer = target.GetComponent<Renderer>();
+        if (targetRenderer == null)
             return;
 
-        PrototypeMachine machine = hit.collider.GetComponentInParent<PrototypeMachine>();
-        if (machine == null || machine.IsWorking)
-            return;
+        Material material = targetRenderer.material;
+        material.color = color;
+        if (material.HasProperty("_BaseColor"))
+            material.SetColor("_BaseColor", color);
+        if (material.HasProperty("_Color"))
+            material.SetColor("_Color", color);
+    }
 
-        machine.StartWork();
-        Destroy(heldWheel);
-        heldWheel = null;
-        Debug.Log("Zavod: wheel installed. Machine work indicator activated.");
+    private static void RemoveCollider(GameObject target)
+    {
+        Collider targetCollider = target.GetComponent<Collider>();
+        if (targetCollider != null)
+            Destroy(targetCollider);
     }
 
     private void Look()
