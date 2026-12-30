@@ -36,7 +36,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         CharacterController characterController = player.AddComponent<CharacterController>();
         characterController.height = 2f;
         characterController.radius = 0.45f;
-        characterController.center = new Vector3(0f, 1f, 0f);
+        characterController.center = Vector3.zero;
         characterController.stepOffset = 0.3f;
         characterController.slopeLimit = 45f;
 
