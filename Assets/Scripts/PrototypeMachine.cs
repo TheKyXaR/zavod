@@ -2,8 +2,8 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Prototype machine cycle: blue while ready, light blue while processing,
-/// and green when the three-second cycle is complete.
+/// Machine cycle: blue when ready, light blue while processing, green when
+/// complete and holding a processed wheel.
 /// </summary>
 [RequireComponent(typeof(Renderer))]
 public sealed class PrototypeMachine : MonoBehaviour
@@ -19,6 +19,7 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     public bool IsWorking => isWorking;
     public bool IsComplete => isComplete;
+    public bool CanAcceptWheel => !isWorking && !isComplete;
 
     private void Awake()
     {
@@ -28,7 +29,7 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     public void StartWork()
     {
-        if (isWorking || isComplete)
+        if (!CanAcceptWheel)
             return;
 
         StartCoroutine(WorkCycle());
@@ -43,6 +44,17 @@ public sealed class PrototypeMachine : MonoBehaviour
         isComplete = true;
         ApplyColor(CompleteColor);
         Debug.Log("Zavod: machine cycle completed after 3 seconds.");
+    }
+
+    public void TakeProcessedWheel()
+    {
+        if (!isComplete)
+            return;
+
+        isComplete = false;
+        isWorking = false;
+        ApplyColor(ReadyColor);
+        Debug.Log("Zavod: processed wheel removed. Machine is ready again.");
     }
 
     private void ApplyColor(Color color)
