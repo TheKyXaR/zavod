@@ -95,8 +95,8 @@ public static class PrototypeBoundaries
 
         // Place the one-metre red plate on the floor just to the inner/left side of the black boxes.
         Vector3 position = new Vector3(
-            boxesCenterX - BoxDepth * 0.5f - plateSize * 0.5f - 0.15f,
-            floorBounds.max.y + plateThickness * 0.5f,
+            2.05f,
+            1f,
             floorBounds.center.z);
 
         CreateBox("Red Defect Scrap Plate", position,
