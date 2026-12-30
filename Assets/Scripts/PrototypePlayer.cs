@@ -71,9 +71,13 @@ public sealed class PrototypePlayer : MonoBehaviour
         Look();
         Move();
 
-        // Pick up a wheel when the player aims at a pallet and clicks the left mouse button.
+        // Pick up a wheel from a pallet with the left mouse button.
         if (Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButtonDown(0))
             TryPickUpWheel();
+
+        // Install the held wheel at a machine with the right mouse button.
+        if (Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButtonDown(1))
+            TryInstallWheel();
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
@@ -130,6 +134,25 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         heldWheel = wheel;
         Debug.Log("Zavod: picked up a black wheel from a pallet.");
+    }
+
+    private void TryInstallWheel()
+    {
+        if (heldWheel == null || playerCamera == null)
+            return;
+
+        Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+        if (!Physics.Raycast(ray, out RaycastHit hit, 6f))
+            return;
+
+        PrototypeMachine machine = hit.collider.GetComponent<PrototypeMachine>();
+        if (machine == null || machine.IsWorking)
+            return;
+
+        machine.StartWork();
+        Destroy(heldWheel);
+        heldWheel = null;
+        Debug.Log("Zavod: wheel installed. Machine work indicator activated.");
     }
 
     private void Look()
