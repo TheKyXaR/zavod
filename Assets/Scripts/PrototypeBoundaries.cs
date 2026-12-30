@@ -84,10 +84,9 @@ public static class PrototypeBoundaries
 
         GameObject display = GameObject.CreatePrimitive(PrimitiveType.Quad);
         display.name = displayName;
-        display.transform.SetParent(wall.transform, false);
-        display.transform.localPosition = new Vector3(0f, 0f,
-            inwardZDirection * (WallThickness * 0.5f + 0.006f));
-        display.transform.localRotation = inwardZDirection > 0f
+        display.transform.position = wall.transform.position
+            + Vector3.forward * inwardZDirection * (WallThickness * 0.5f + 0.006f);
+        display.transform.rotation = inwardZDirection > 0f
             ? Quaternion.identity
             : Quaternion.Euler(0f, 180f, 0f);
         display.transform.localScale = new Vector3(WallLength - 0.25f, WallHeight - 0.25f, 1f);
