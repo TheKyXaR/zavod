@@ -86,6 +86,10 @@ public sealed class PrototypePlayer : MonoBehaviour
 
     private void Update()
     {
+        // The note window owns mouse and keyboard input while it is open.
+        if (MachineNoteBoard.IsWindowOpen)
+            return;
+
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             SetPaused(!isPaused);
@@ -150,6 +154,13 @@ public sealed class PrototypePlayer : MonoBehaviour
         Ray ray = new Ray(playerCamera.position, playerCamera.forward);
         if (!Physics.Raycast(ray, out RaycastHit hit, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             return;
+
+        MachineNoteBoard noteBoard = hit.collider.GetComponentInParent<MachineNoteBoard>();
+        if (noteBoard != null)
+        {
+            noteBoard.Open();
+            return;
+        }
 
         PrototypeBoxTargeting pallet = hit.collider.GetComponent<PrototypeBoxTargeting>();
         PrototypeMachine machine = hit.collider.GetComponentInParent<PrototypeMachine>();
