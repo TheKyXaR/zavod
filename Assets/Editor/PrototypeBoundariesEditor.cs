@@ -10,8 +10,8 @@ public static class PrototypeBoundariesEditor
 {
     private const float WallHeight = 6f;
     private const float WallThickness = 2f;
-    private const float ClearGap = 3f;
-    private const float EndMargin = 3f;
+    private const float ClearGap = 5f;
+    private const float WallLength = 3f;
 
     [MenuItem("Zavod/Scene Setup/Create Prototype Boundaries")]
     private static void CreateBoundaries()
@@ -31,17 +31,9 @@ public static class PrototypeBoundariesEditor
         }
 
         Bounds bounds = floorRenderer.bounds;
-        float wallLength = bounds.size.x - EndMargin * 2f;
-
-        if (wallLength <= 0f)
-        {
-            Debug.LogError("Zavod: The Plane is too short for the requested boundary end margins.");
-            return;
-        }
-
         float centerY = bounds.max.y + WallHeight * 0.5f;
         float offset = ClearGap * 0.5f + WallThickness * 0.5f;
-        Vector3 wallScale = new Vector3(wallLength, WallHeight, WallThickness);
+        Vector3 wallScale = new Vector3(WallLength, WallHeight, WallThickness);
 
         CreateOrUpdateWall(
             "Boundary North",
