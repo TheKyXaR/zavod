@@ -1,13 +1,14 @@
 using UnityEngine;
 
 /// <summary>
-/// Temporary runtime fallback for prototype boundaries.
-/// Use Zavod > Scene Setup > Create Prototype Boundaries to save them permanently in the scene.
+/// Creates two temporary prototype walls at runtime.
+/// The clear space between their inner faces is three world units (three metres).
 /// </summary>
 public static class PrototypeBoundaries
 {
     private const float WallHeight = 6f;
     private const float WallThickness = 2f;
+    private const float ClearGap = 3f;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreateBoundaries()
@@ -23,15 +24,16 @@ public static class PrototypeBoundaries
 
         Bounds bounds = floorRenderer.bounds;
         float centerY = bounds.max.y + WallHeight * 0.5f;
+        float offset = ClearGap * 0.5f + WallThickness * 0.5f;
 
         CreateWall(
             "Boundary North",
-            new Vector3(bounds.center.x, centerY, bounds.max.z - WallThickness * 0.5f),
+            new Vector3(bounds.center.x, centerY, bounds.center.z + offset),
             new Vector3(bounds.size.x, WallHeight, WallThickness));
 
         CreateWall(
             "Boundary South",
-            new Vector3(bounds.center.x, centerY, bounds.min.z + WallThickness * 0.5f),
+            new Vector3(bounds.center.x, centerY, bounds.center.z - offset),
             new Vector3(bounds.size.x, WallHeight, WallThickness));
     }
 
