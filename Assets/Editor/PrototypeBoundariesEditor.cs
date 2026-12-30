@@ -1,0 +1,70 @@
+#if UNITY_EDITOR
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>
+/// Adds permanent boundary walls to the currently open scene.
+/// </summary>
+public static class PrototypeBoundariesEditor
+{
+    private const float WallHeight = 6f;
+    private const float WallThickness = 2f;
+
+    [MenuItem("Zavod/Scene Setup/Create Prototype Boundaries")]
+    private static void CreateBoundaries()
+    {
+        GameObject plane = GameObject.Find("Plane");
+        if (plane == null)
+        {
+            Debug.LogError("Zavod: Could not find a GameObject named 'Plane' in the open scene.");
+            return;
+        }
+
+        Renderer floorRenderer = plane.GetComponent<Renderer>();
+        if (floorRenderer == null)
+        {
+            Debug.LogError("Zavod: The Plane has no Renderer, so its world bounds cannot be measured.");
+            return;
+        }
+
+        Bounds bounds = floorRenderer.bounds;
+        float centerY = bounds.max.y + WallHeight * 0.5f;
+
+        CreateOrUpdateWall(
+            "Boundary North",
+            new Vector3(bounds.center.x, centerY, bounds.max.z - WallThickness * 0.5f),
+            new Vector3(bounds.size.x, WallHeight, WallThickness));
+
+        CreateOrUpdateWall(
+            "Boundary South",
+            new Vector3(bounds.center.x, centerY, bounds.min.z + WallThickness * 0.5f),
+            new Vector3(bounds.size.x, WallHeight, WallThickness));
+
+        EditorSceneManager.MarkSceneDirty(plane.scene);
+        EditorSceneManager.SaveScene(plane.scene);
+        Debug.Log("Zavod: Prototype boundaries were added to the scene and saved.");
+    }
+
+    private static void CreateOrUpdateWall(string wallName, Vector3 position, Vector3 scale)
+    {
+        GameObject wall = GameObject.Find(wallName);
+        if (wall == null)
+        {
+            wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Undo.RegisterCreatedObjectUndo(wall, "Create " + wallName);
+        }
+
+        wall.name = wallName;
+        wall.transform.position = position;
+        wall.transform.rotation = Quaternion.identity;
+        wall.transform.localScale = scale;
+
+        BoxCollider boxCollider = wall.GetComponent<BoxCollider>();
+        if (boxCollider == null)
+            boxCollider = wall.AddComponent<BoxCollider>();
+
+        boxCollider.enabled = true;
+    }
+}
+#endif
