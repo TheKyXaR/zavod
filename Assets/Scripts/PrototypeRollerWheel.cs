@@ -42,7 +42,7 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
         yield return new WaitForSeconds(ProcessingDuration);
 
         // Equal probability: 0 = yellow (retry), 1 = green (successful output).
-        bool successful = Random.value >= 0.5f;
+        bool successful = UnityEngine.Random.value >= 0.5f;
         if (successful)
         {
             result = RollerResult.Green;
