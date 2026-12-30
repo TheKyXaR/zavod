@@ -10,6 +10,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     private Transform playerCamera;
     private float pitch;
     private float verticalVelocity;
+    private GameObject heldWheel;
 
     private const float WalkSpeed = 5f;
     private const float RunSpeed = 8f;
@@ -70,6 +71,10 @@ public sealed class PrototypePlayer : MonoBehaviour
         Look();
         Move();
 
+        // Pick up a wheel when the player aims at a pallet and clicks the left mouse button.
+        if (Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButtonDown(0))
+            TryPickUpWheel();
+
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             bool locked = Cursor.lockState == CursorLockMode.Locked;
@@ -82,6 +87,49 @@ public sealed class PrototypePlayer : MonoBehaviour
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
+    }
+
+    private void TryPickUpWheel()
+    {
+        if (heldWheel != null || playerCamera == null)
+            return;
+
+        Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+        if (!Physics.Raycast(ray, out RaycastHit hit, 6f))
+            return;
+
+        // Both black pallet objects carry this component.
+        if (hit.collider.GetComponent<PrototypeBoxTargeting>() == null)
+            return;
+
+        GameObject wheel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        wheel.name = "Held Black Wheel";
+
+        // Approximate passenger-car wheel dimensions: 68 cm diameter and 22 cm width.
+        // Unity's cylinder axis is local Y; rotate it so the wheel is upright in the player's hands.
+        wheel.transform.SetParent(playerCamera, false);
+        wheel.transform.localPosition = new Vector3(0.42f, -0.32f, 0.75f);
+        wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        wheel.transform.localScale = new Vector3(0.68f, 0.22f, 0.68f);
+
+        Renderer wheelRenderer = wheel.GetComponent<Renderer>();
+        if (wheelRenderer != null)
+        {
+            Material material = wheelRenderer.material;
+            material.color = Color.black;
+            if (material.HasProperty("_BaseColor"))
+                material.SetColor("_BaseColor", Color.black);
+            if (material.HasProperty("_Color"))
+                material.SetColor("_Color", Color.black);
+        }
+
+        // The held object is visual only for now and must not collide with the player or scene.
+        Collider wheelCollider = wheel.GetComponent<Collider>();
+        if (wheelCollider != null)
+            Destroy(wheelCollider);
+
+        heldWheel = wheel;
+        Debug.Log("Zavod: picked up a black wheel from a pallet.");
     }
 
     private void Look()
