@@ -84,13 +84,14 @@ public sealed class PrototypePlayer : MonoBehaviour
         Look();
         Move();
 
-        // Pick up a wheel from a pallet with the left mouse button.
+        // One-button interaction: pick up from a pallet when empty, otherwise install at a machine.
         if (Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButtonDown(0))
-            TryPickUpWheel();
-
-        // Install the held wheel at a machine with the right mouse button.
-        if (Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButtonDown(1))
-            TryInstallWheel();
+        {
+            if (heldWheel == null)
+                TryPickUpWheel();
+            else
+                TryInstallWheel();
+        }
 
         if (Input.GetKeyDown(KeyCode.Escape))
         {
