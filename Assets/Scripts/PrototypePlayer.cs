@@ -25,6 +25,19 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (FindObjectOfType<PrototypePlayer>() != null)
             return;
 
+        // Disable any scene camera so the generated first-person camera is the only active view.
+        Camera[] sceneCameras = FindObjectsOfType<Camera>();
+        foreach (Camera sceneCamera in sceneCameras)
+        {
+            if (sceneCamera.CompareTag("MainCamera"))
+            {
+                sceneCamera.enabled = false;
+                AudioListener listener = sceneCamera.GetComponent<AudioListener>();
+                if (listener != null)
+                    listener.enabled = false;
+            }
+        }
+
         GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         player.name = "Player";
         player.transform.position = new Vector3(0f, 1f, 0f);
@@ -99,7 +112,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             return;
 
         Ray ray = new Ray(playerCamera.position, playerCamera.forward);
-        if (!Physics.Raycast(ray, out RaycastHit hit, 6f))
+        if (!Physics.Raycast(ray, out RaycastHit hit, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             return;
 
         // Both black pallet objects carry this component.
@@ -114,7 +127,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         wheel.transform.SetParent(playerCamera, false);
         wheel.transform.localPosition = new Vector3(0.42f, -0.32f, 0.75f);
         wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-        wheel.transform.localScale = new Vector3(0.68f, 0.22f, 0.68f);
+        wheel.transform.localScale = new Vector3(0.68f, 0.11f, 0.68f);
 
         Renderer wheelRenderer = wheel.GetComponent<Renderer>();
         if (wheelRenderer != null)
@@ -145,7 +158,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (!Physics.Raycast(ray, out RaycastHit hit, 6f))
             return;
 
-        PrototypeMachine machine = hit.collider.GetComponent<PrototypeMachine>();
+        PrototypeMachine machine = hit.collider.GetComponentInParent<PrototypeMachine>();
         if (machine == null || machine.IsWorking)
             return;
 
