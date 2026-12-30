@@ -49,7 +49,7 @@ public static class PrototypeBoundaries
         // facing into the working area so the player can target it with the mouse.
         GameObject notePlate = CreateBox("Yellow Machine Note Plate",
             north.transform.position,
-            new Vector3(0.72f, 0.82f, 0.08f),
+            new Vector3(0.15f, 0.15f, 0.08f),
             new Color(1f, 0.78f, 0.12f));
         notePlate.transform.SetParent(north.transform, false);
         notePlate.transform.localPosition = new Vector3(0.23f, 0f, -0.05f);
