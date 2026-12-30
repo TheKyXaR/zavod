@@ -191,7 +191,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         BoxCollider wheelCollider = placedWheel.AddComponent<BoxCollider>();
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
         PrototypeRollerWheel rollerWheel = placedWheel.AddComponent<PrototypeRollerWheel>();
-        rollerWheel.BeginProcessing(hit.collider.bounds, transform, wheelBody);
+        rollerWheel.BeginProcessing(hit.collider.bounds, transform, wheelBody, ResetWheelCycleCount);
 
         heldWheel = null;
         heldWheelProcessed = false;
@@ -222,6 +222,12 @@ public sealed class PrototypePlayer : MonoBehaviour
         Debug.Log("Zavod: defective wheel placed on the red scrap plate. Wheel cycle counter reset.");
     }
 
+
+    private void ResetWheelCycleCount()
+    {
+        machineCycleCount = 0;
+        Debug.Log("Zavod: successful wheel completed. Retry counter reset for the next wheel.");
+    }
 
     private void PickUpYellowWheel(PrototypeRollerWheel rollerWheel)
     {
