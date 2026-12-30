@@ -154,12 +154,18 @@ public sealed class PrototypePlayer : MonoBehaviour
         PrototypeBoxTargeting pallet = hit.collider.GetComponent<PrototypeBoxTargeting>();
         PrototypeMachine machine = hit.collider.GetComponentInParent<PrototypeMachine>();
         PrototypeRollerWheel rollerWheel = hit.collider.GetComponentInParent<PrototypeRollerWheel>();
+        PrototypeLooseWheel looseWheel = hit.collider.GetComponentInParent<PrototypeLooseWheel>();
         bool hitRollers = hit.collider.gameObject.name == "Grey Exit Block";
         bool hitDefectPlate = hit.collider.gameObject.name == "Red Defect Scrap Plate";
+        bool hitFloor = hit.collider.gameObject.name == "Plane" && hit.normal.y > 0.5f;
 
         if (heldWheel == null)
         {
-            if (rollerWheel != null && rollerWheel.CanBePickedUp)
+            if (looseWheel != null)
+            {
+                PickUpLooseWheel(looseWheel);
+            }
+            else if (rollerWheel != null && rollerWheel.CanBePickedUp)
             {
                 PickUpYellowWheel(rollerWheel);
             }
@@ -178,6 +184,13 @@ public sealed class PrototypePlayer : MonoBehaviour
                     : "Zavod: processed wheel taken from the machine.");
             }
 
+            return;
+        }
+
+        // Any held wheel can be temporarily placed on the main floor workspace.
+        if (hitFloor)
+        {
+            PlaceWheelOnFloor(hit);
             return;
         }
 
@@ -206,6 +219,49 @@ public sealed class PrototypePlayer : MonoBehaviour
             heldWheelDefective = false;
             Debug.Log("Zavod: wheel installed. Machine cycle " + machineCycleCount + " started.");
         }
+    }
+
+    private void PlaceWheelOnFloor(RaycastHit hit)
+    {
+        if (heldWheel == null)
+            return;
+
+        GameObject placedWheel = heldWheel;
+        placedWheel.transform.SetParent(null, true);
+        placedWheel.transform.position = new Vector3(
+            hit.point.x,
+            hit.collider.bounds.max.y + WheelThickness * 0.5f,
+            hit.point.z);
+        placedWheel.transform.rotation = Quaternion.identity;
+
+        BoxCollider wheelCollider = placedWheel.AddComponent<BoxCollider>();
+        wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
+
+        PrototypeLooseWheel looseWheel = placedWheel.AddComponent<PrototypeLooseWheel>();
+        looseWheel.Initialize(heldWheelProcessed, heldWheelDefective);
+
+        heldWheel = null;
+        heldWheelProcessed = false;
+        heldWheelDefective = false;
+        Debug.Log("Zavod: wheel placed on the floor workspace.");
+    }
+
+    private void PickUpLooseWheel(PrototypeLooseWheel looseWheel)
+    {
+        if (looseWheel == null || playerCamera == null)
+            return;
+
+        bool processed = looseWheel.IsProcessed;
+        bool defective = looseWheel.IsDefective;
+        GameObject wheelObject = looseWheel.gameObject;
+        looseWheel.PickUp(
+            playerCamera,
+            new Vector3(0.42f, -0.32f, 0.75f),
+            Quaternion.Euler(0f, 0f, 90f));
+
+        heldWheel = wheelObject;
+        heldWheelProcessed = processed;
+        heldWheelDefective = defective;
     }
 
     private void PlaceProcessedWheelOnRollers(RaycastHit hit)
