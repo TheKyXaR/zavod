@@ -4,12 +4,13 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 /// <summary>
-/// Adds permanent boundary walls to the currently open scene.
+/// Adds permanent prototype walls to the currently open scene.
 /// </summary>
 public static class PrototypeBoundariesEditor
 {
     private const float WallHeight = 6f;
     private const float WallThickness = 2f;
+    private const float ClearGap = 3f;
 
     [MenuItem("Zavod/Scene Setup/Create Prototype Boundaries")]
     private static void CreateBoundaries()
@@ -30,15 +31,16 @@ public static class PrototypeBoundariesEditor
 
         Bounds bounds = floorRenderer.bounds;
         float centerY = bounds.max.y + WallHeight * 0.5f;
+        float offset = ClearGap * 0.5f + WallThickness * 0.5f;
 
         CreateOrUpdateWall(
             "Boundary North",
-            new Vector3(bounds.center.x, centerY, bounds.max.z - WallThickness * 0.5f),
+            new Vector3(bounds.center.x, centerY, bounds.center.z + offset),
             new Vector3(bounds.size.x, WallHeight, WallThickness));
 
         CreateOrUpdateWall(
             "Boundary South",
-            new Vector3(bounds.center.x, centerY, bounds.min.z + WallThickness * 0.5f),
+            new Vector3(bounds.center.x, centerY, bounds.center.z - offset),
             new Vector3(bounds.size.x, WallHeight, WallThickness));
 
         EditorSceneManager.MarkSceneDirty(plane.scene);
