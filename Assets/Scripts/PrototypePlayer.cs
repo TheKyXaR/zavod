@@ -253,7 +253,6 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (startButton != null)
             return;
 
-        PrototypeMachine machine = hit.collider.GetComponentInParent<PrototypeMachine>();
         PrototypeRollerWheel rollerWheel = hit.collider.GetComponentInParent<PrototypeRollerWheel>();
         PrototypeLooseWheel looseWheel = hit.collider.GetComponentInParent<PrototypeLooseWheel>();
         bool hitRollers = hit.collider.gameObject.name == "Grey Exit Block";
@@ -272,21 +271,24 @@ public sealed class PrototypePlayer : MonoBehaviour
                 if (inventory != null && inventory.TryTakeWheel(out string wheelType, out string kokile))
                     CreateHeldWheel(false, wheelType, kokile);
             }
-            else if (machine != null && machine.IsComplete)
+            PrototypeMachineSpindle spindleTarget = hit.collider.GetComponentInParent<PrototypeMachineSpindle>();
+            if (spindleTarget != null && spindleTarget.Machine != null &&
+                spindleTarget.Machine.IsComplete)
             {
-                bool defective = machine.IsDefective;
-                int attempts = machine.MachineAttempts;
-                string wheelType = machine.WheelType;
-                string kokile = machine.Kokile;
-                machine.TakeProcessedWheel();
+                PrototypeMachine completedMachine = spindleTarget.Machine;
+                bool defective = completedMachine.IsDefective;
+                int attempts = completedMachine.MachineAttempts;
+                string wheelType = completedMachine.WheelType;
+                string kokile = completedMachine.Kokile;
+                completedMachine.TakeProcessedWheel();
                 CreateHeldWheel(true, wheelType, kokile);
                 heldWheelMachineAttempts = attempts;
                 heldWheelDefective = defective;
                 if (defective)
                     SetObjectColor(heldWheel.transform.Find("Black Wheel Body").gameObject, Color.red);
                 Debug.Log(defective
-                    ? "Zavod: defective red wheel taken from the machine."
-                    : "Zavod: processed wheel taken from the machine.");
+                    ? "Zavod: defective wheel taken from the spindle."
+                    : "Zavod: processed wheel taken from the spindle.");
             }
 
             return;
@@ -317,20 +319,32 @@ public sealed class PrototypePlayer : MonoBehaviour
             return;
         }
 
-        if (machine != null && machine.CanAcceptWheel)
+        PrototypeMachineSpindle spindleTarget = hit.collider.GetComponentInParent<PrototypeMachineSpindle>();
+        if (spindleTarget != null && spindleTarget.Machine != null &&
+            spindleTarget.Machine.CanAcceptWheel)
         {
+            PrototypeMachine targetMachine = spindleTarget.Machine;
             heldWheelMachineAttempts++;
-            bool loaded = machine.LoadWheel(heldWheelMachineAttempts, heldWheelType, heldWheelKokile, heldWheelDefective);
+            bool loaded = targetMachine.LoadWheel(
+                heldWheelMachineAttempts, heldWheelType, heldWheelKokile, heldWheelDefective);
             if (!loaded) return;
-            Destroy(heldWheel);
+
+            GameObject mountedVisual = heldWheel;
+            mountedVisual.transform.SetParent(spindleTarget.transform, false);
+            mountedVisual.transform.localPosition = new Vector3(0f, 0.62f, 0f);
+            mountedVisual.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            mountedVisual.transform.localScale = Vector3.one;
+            targetMachine.SetMountedWheelVisual(mountedVisual);
+
             heldWheel = null;
             heldWheelProcessed = false;
             heldWheelDefective = false;
             Debug.Log("Zavod: wheel " + heldWheelType + " / " + heldWheelKokile +
-                " loaded. Hold the blue start button for 3 seconds.");
+                " mounted on spindle. Hold the start button for 3 seconds.");
             heldWheelType = "212";
             heldWheelKokile = "К1";
             heldWheelFlipAmount = 0f;
+            return;
         }
     }
 
