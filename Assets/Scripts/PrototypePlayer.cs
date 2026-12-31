@@ -96,7 +96,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             movement.playerCharacter = character.transform;
             character.transform.localPosition = new Vector3(0f, -1f, 0f);
             character.transform.localRotation = Quaternion.identity;
-            character.transform.localScale = Vector3.one;
+            character.transform.localScale = Vector3.one * 1.5f;
 
             // Keep the first-person view clear while retaining the visible body.
             Transform headParts = FindDeep(character.transform, "Character 01 Head Parts");
