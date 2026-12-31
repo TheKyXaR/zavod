@@ -331,8 +331,10 @@ public sealed class PrototypePlayer : MonoBehaviour
 
             GameObject mountedVisual = heldWheel;
             mountedVisual.transform.SetParent(spindleTarget.transform, false);
-            mountedVisual.transform.localPosition = new Vector3(0f, 0.62f, 0f);
-            mountedVisual.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            // The wheel lies flat on the spindle platform; the spindle head passes through its centre.
+            // Parent platform has a 0.1 Y scale, so local Y=2 places the wheel just above its surface.
+            mountedVisual.transform.localPosition = new Vector3(0f, 2f, 0f);
+            mountedVisual.transform.localRotation = Quaternion.identity;
             mountedVisual.transform.localScale = Vector3.one;
             targetMachine.SetMountedWheelVisual(mountedVisual);
 
