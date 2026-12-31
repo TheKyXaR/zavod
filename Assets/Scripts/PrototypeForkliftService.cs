@@ -168,14 +168,14 @@ public sealed class PrototypeForkliftService : MonoBehaviour
     private void AttachBin()
     {
         if (activeBin == null) return;
+        Vector3 away = activeBin.transform.position - activeBin.HomePosition;
+        away.y = 0f;
         activeBin.SetServicing(true);
         Transform parent = forkPlatform != null ? forkPlatform : forklift.transform;
         activeBin.transform.SetParent(parent, true);
-        activeBin.transform.position = parent.position + forklift.transform.forward * 1.55f + Vector3.up * 0.35f;
+        activeBin.transform.position = parent.position + forklift.transform.forward * 1.55f + Vector3.up * 0.9f;
         activeBin.transform.rotation = Quaternion.Euler(0f, forklift.transform.eulerAngles.y, 0f);
 
-        Vector3 away = activeBin.transform.position - activeBin.HomePosition;
-        away.y = 0f;
         if (away.sqrMagnitude < 0.01f) away = -forklift.transform.forward;
         servicePosition = activeBin.HomePosition + away.normalized * ServiceDistance;
         servicePosition.y = forklift.transform.position.y;
