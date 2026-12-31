@@ -34,10 +34,10 @@ public sealed class PrototypePlayer : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CreatePlayer()
     {
-        if (FindObjectOfType<PrototypePlayer>() != null)
+        if (FindFirstObjectByType<PrototypePlayer>() != null)
             return;
 
-        Camera[] sceneCameras = FindObjectsOfType<Camera>();
+        Camera[] sceneCameras = FindObjectsByType<Camera>(FindObjectsSortMode.None);
         foreach (Camera sceneCamera in sceneCameras)
         {
             if (sceneCamera.CompareTag("MainCamera"))
@@ -271,11 +271,12 @@ public sealed class PrototypePlayer : MonoBehaviour
                 if (inventory != null && inventory.TryTakeWheel(out string wheelType, out string kokile))
                     CreateHeldWheel(false, wheelType, kokile);
             }
-            PrototypeMachineSpindle spindleTarget = hit.collider.GetComponentInParent<PrototypeMachineSpindle>();
-            if (spindleTarget != null && spindleTarget.Machine != null &&
-                spindleTarget.Machine.IsComplete)
+            PrototypeMachineSpindle completedSpindleTarget =
+                hit.collider.GetComponentInParent<PrototypeMachineSpindle>();
+            if (completedSpindleTarget != null && completedSpindleTarget.Machine != null &&
+                completedSpindleTarget.Machine.IsComplete)
             {
-                PrototypeMachine completedMachine = spindleTarget.Machine;
+                PrototypeMachine completedMachine = completedSpindleTarget.Machine;
                 bool defective = completedMachine.IsDefective;
                 int attempts = completedMachine.MachineAttempts;
                 string wheelType = completedMachine.WheelType;
