@@ -95,15 +95,15 @@ public sealed class PrototypePalletInventory : MonoBehaviour
         if (label == null)
             label = gameObject.AddComponent<PalletWheelTypeLabel>();
 
-        // The pallets sit on opposite Z sides of the work area:
-        // pallet 1 faces outward toward -Z, pallet 2 toward +Z.
-        bool positiveZFace = !gameObject.name.EndsWith("1");
+        // Pallet 1 is on the -Z side and faces +Z into the workspace.
+        // Pallet 2 is on the +Z side and faces -Z into the workspace.
+        bool positiveZFace = gameObject.name.EndsWith("1");
         label.SetText(wheelType, positiveZFace);
     }
 }
 
 /// <summary>
-/// Keeps the wheel type readable on the pallet's outward-facing side.
+/// Keeps the wheel type readable on the inward-facing side of each pallet.
 /// </summary>
 public sealed class PalletWheelTypeLabel : MonoBehaviour
 {
@@ -123,7 +123,7 @@ public sealed class PalletWheelTypeLabel : MonoBehaviour
                 textMesh = label.AddComponent<TextMesh>();
                 textMesh.anchor = TextAnchor.MiddleCenter;
                 textMesh.alignment = TextAlignment.Center;
-                textMesh.fontSize = 72;
+                textMesh.fontSize = 64;
                 textMesh.characterSize = 0.1f;
                 textMesh.color = Color.white;
             }
@@ -132,6 +132,7 @@ public sealed class PalletWheelTypeLabel : MonoBehaviour
         textMesh.text = value;
         textMesh.transform.localPosition = new Vector3(0f, 0f, positiveZFace ? 0.505f : -0.505f);
         textMesh.transform.localRotation = Quaternion.Euler(0f, positiveZFace ? 0f : 180f, 0f);
+        WheelTypeUtility.ConfigureDepthTest(textMesh, Color.white);
     }
 
     private void LateUpdate()
@@ -139,9 +140,9 @@ public sealed class PalletWheelTypeLabel : MonoBehaviour
         if (textMesh == null) return;
         Vector3 scale = transform.lossyScale;
         textMesh.transform.localScale = new Vector3(
-            0.75f / Mathf.Max(0.001f, scale.x),
-            0.75f / Mathf.Max(0.001f, scale.y),
-            0.75f / Mathf.Max(0.001f, scale.z));
+            0.45f / Mathf.Max(0.001f, scale.x),
+            0.45f / Mathf.Max(0.001f, scale.y),
+            0.45f / Mathf.Max(0.001f, scale.z));
     }
 }
 
