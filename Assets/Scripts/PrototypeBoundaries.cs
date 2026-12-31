@@ -87,17 +87,18 @@ public static class PrototypeBoundaries
 
     private static void CreateMachineDoor(GameObject machine, string doorName, float faceDirection, float localX)
     {
-        // Recessed-looking access door: dark reveal sits almost flush with the machine face,
-        // and the blue door leaf is set slightly behind the reveal. No handle.
+        // The frame's outer face is flush with the machine surface.
+        // The blue door leaf is recessed 3 cm into the machine, leaving a visible dark reveal.
         const float faceSurface = 0.5f;
         const float frameDepth = 0.012f;
-        const float leafDepth = 0.006f;
+        const float leafDepth = 0.012f;
+        const float recessDepth = 0.03f;
 
         GameObject frame = CreateBox(doorName + " Frame", Vector3.zero,
             new Vector3(1.72f, 4.82f, frameDepth), new Color(0.035f, 0.045f, 0.065f));
         frame.transform.SetParent(machine.transform, false);
         frame.transform.localPosition = new Vector3(localX / 5f, 0f,
-            faceDirection * (faceSurface + frameDepth * 0.5f));
+            faceDirection * (faceSurface - frameDepth * 0.5f));
         frame.transform.localRotation = Quaternion.identity;
         frame.transform.localScale = new Vector3(1.72f / 5f, 4.82f / 6f, frameDepth / 2f);
 
@@ -105,7 +106,7 @@ public static class PrototypeBoundaries
             new Vector3(1.56f, 4.66f, leafDepth), new Color(0.10f, 0.29f, 0.72f));
         leaf.transform.SetParent(machine.transform, false);
         leaf.transform.localPosition = new Vector3(localX / 5f, 0f,
-            faceDirection * (faceSurface + leafDepth * 0.5f));
+            faceDirection * (faceSurface - recessDepth - leafDepth * 0.5f));
         leaf.transform.localRotation = Quaternion.identity;
         leaf.transform.localScale = new Vector3(1.56f / 5f, 4.66f / 6f, leafDepth / 2f);
     }
