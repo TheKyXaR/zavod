@@ -45,6 +45,9 @@ public static class PrototypeBoundaries
         if (south.GetComponent<PrototypeMachine>() == null)
             south.AddComponent<PrototypeMachine>();
 
+        CreateMachineSettingsPlate(north, "North Machine Settings Plate", -0.5f, 180f);
+        CreateMachineSettingsPlate(south, "South Machine Settings Plate", 0.5f, 0f);
+
         // Add one small vertical yellow note plate to the north machine.
         GameObject notePlate = CreateBox("Yellow Machine Note Plate",
             north.transform.position,
@@ -58,6 +61,19 @@ public static class PrototypeBoundaries
         CreateStorageBoxes(bounds);
         CreateExitBlock(bounds);
         CreateDefectScrapPlate(bounds);
+    }
+
+
+    private static void CreateMachineSettingsPlate(GameObject machine, string plateName, float localZ, float rotationY)
+    {
+        GameObject plate = CreateBox(plateName, machine.transform.position,
+            new Vector3(0.18f, 0.22f, 0.08f), new Color(0.55f, 0.58f, 0.62f));
+        plate.transform.SetParent(machine.transform, false);
+        plate.transform.localPosition = new Vector3(-0.23f, 0f, localZ);
+        plate.transform.localRotation = Quaternion.Euler(0f, rotationY, 0f);
+
+        if (plate.GetComponent<PrototypeMachineSettingsBoard>() == null)
+            plate.AddComponent<PrototypeMachineSettingsBoard>();
     }
 
     private static void CreateStorageBoxes(Bounds floorBounds)
