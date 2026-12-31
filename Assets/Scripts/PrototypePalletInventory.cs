@@ -54,7 +54,13 @@ public sealed class PrototypePalletInventory : MonoBehaviour
 
     public bool TryTakeWheel(out string takenWheelType)
     {
+        return TryTakeWheel(out takenWheelType, out _);
+    }
+
+    public bool TryTakeWheel(out string takenWheelType, out string takenKokile)
+    {
         takenWheelType = wheelType;
+        takenKokile = WheelTypeUtility.GetRandomKokile();
         if (wheelsTaken >= TotalWheels)
             return false;
 
