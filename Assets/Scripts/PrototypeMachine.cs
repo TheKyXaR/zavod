@@ -21,6 +21,8 @@ public sealed class PrototypeMachine : MonoBehaviour
     private int machineAttempts;
     private string wheelType = "212";
     private string configuredWheelType = "212";
+    private string kokile = "К1";
+    private string configuredKokile = "К1";
 
     public bool IsWorking => isWorking;
     public bool IsComplete => isComplete;
@@ -28,6 +30,8 @@ public sealed class PrototypeMachine : MonoBehaviour
     public int MachineAttempts => machineAttempts;
     public string WheelType => wheelType;
     public string ConfiguredWheelType => configuredWheelType;
+    public string Kokile => kokile;
+    public string ConfiguredKokile => configuredKokile;
     public bool CanAcceptWheel => !isWorking && !isComplete;
 
     private void Awake()
@@ -45,19 +49,31 @@ public sealed class PrototypeMachine : MonoBehaviour
         Debug.Log("Zavod: machine " + gameObject.name + " configured for wheel type " + configuredWheelType + ".");
     }
 
-    public void StartWork(int attempts, string incomingWheelType, bool alreadyDefective)
+    public void SetConfiguredKokile(string value)
+    {
+        if (!CanAcceptWheel || !WheelTypeUtility.IsValidKokile(value))
+            return;
+
+        configuredKokile = value;
+        Debug.Log("Zavod: machine " + gameObject.name + " configured for kokile " + configuredKokile + ".");
+    }
+
+    public void StartWork(int attempts, string incomingWheelType, string incomingKokile, bool alreadyDefective)
     {
         if (!CanAcceptWheel)
             return;
 
         machineAttempts = Mathf.Max(0, attempts);
         wheelType = WheelTypeUtility.IsValid(incomingWheelType) ? incomingWheelType : "212";
+        kokile = WheelTypeUtility.IsValidKokile(incomingKokile) ? incomingKokile : "К1";
         bool wrongType = wheelType != configuredWheelType;
-        isDefective = alreadyDefective || machineAttempts >= 4 || wrongType;
+        bool wrongKokile = kokile != configuredKokile;
+        isDefective = alreadyDefective || machineAttempts >= 4 || wrongType || wrongKokile;
 
-        if (wrongType)
-            Debug.LogWarning("Zavod: type mismatch. Machine expects " + configuredWheelType +
-                ", received " + wheelType + ". Wheel marked defective.");
+        if (wrongType || wrongKokile)
+            Debug.LogWarning("Zavod: mismatch. Machine expects wheel type " + configuredWheelType +
+                " and kokile " + configuredKokile + ", received " + wheelType + " and " + kokile +
+                ". Wheel marked defective.");
 
         StartCoroutine(WorkCycle());
     }
