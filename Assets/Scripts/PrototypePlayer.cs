@@ -250,7 +250,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (machine != null && machine.CanAcceptWheel)
         {
             heldWheelMachineAttempts++;
-            machine.StartWork(heldWheelMachineAttempts, heldWheelType);
+            machine.StartWork(heldWheelMachineAttempts, heldWheelType, heldWheelDefective);
             Destroy(heldWheel);
             heldWheel = null;
             heldWheelProcessed = false;
