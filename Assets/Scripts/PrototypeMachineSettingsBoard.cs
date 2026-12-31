@@ -9,6 +9,7 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
     private static bool windowOpen;
     private static GUIStyle titleStyle;
     private static GUIStyle buttonStyle;
+    private static GUIStyle bodyStyle;
     private PrototypeMachine machine;
 
     public static bool IsWindowOpen => windowOpen;
@@ -50,7 +51,7 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
         GUI.Label(new Rect(panel.x + 24f, panel.y + 18f, width - 48f, 38f),
             "НАЛАШТУВАННЯ ЧПУ", titleStyle);
         GUI.Label(new Rect(panel.x + 24f, panel.y + 66f, width - 48f, 28f),
-            "Дозволений тип колеса: " + machine.ConfiguredWheelType);
+            "Дозволений тип колеса: " + machine.ConfiguredWheelType, bodyStyle);
 
         string[] types = WheelTypeUtility.GetAllTypes();
         float buttonWidth = (width - 64f) / 3f;
@@ -75,7 +76,7 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
         GUI.Label(new Rect(panel.x + 24f, panel.y + 232f, width - 48f, 30f),
             machine.IsWorking ? "Машина зараз працює." :
             machine.IsComplete ? "Спочатку заберіть колесо з машини." :
-            "Колесо іншого типу автоматично стане браком.");
+            "Колесо іншого типу автоматично стане браком.", bodyStyle);
 
         if (GUI.Button(new Rect(panel.x + width - 144f, panel.y + height - 52f, 120f, 32f),
             "Закрити", buttonStyle))
@@ -87,13 +88,17 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
         if (titleStyle != null) return;
 
         titleStyle = new GUIStyle(GUI.skin.label);
-        titleStyle.fontSize = 22;
+        titleStyle.fontSize = 16;
         titleStyle.fontStyle = FontStyle.Bold;
         titleStyle.alignment = TextAnchor.MiddleCenter;
 
         buttonStyle = new GUIStyle(GUI.skin.button);
-        buttonStyle.fontSize = 18;
+        buttonStyle.fontSize = 13;
         buttonStyle.fontStyle = FontStyle.Bold;
+
+        bodyStyle = new GUIStyle(GUI.skin.label);
+        bodyStyle.fontSize = 12;
+        bodyStyle.wordWrap = true;
     }
 
     private void Close()
