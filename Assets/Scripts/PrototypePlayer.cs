@@ -18,6 +18,10 @@ public sealed class PrototypePlayer : MonoBehaviour
     private string heldWheelKokile = "К1";
     private float heldWheelFlipAmount;
     private bool isPaused;
+    private PrototypeMachineStartButton heldStartButton;
+    private float machineStartHoldTime;
+    private const float MachineStartHoldDuration = 3f;
+    private static Texture2D holdRingTexture;
 
     private const float WalkSpeed = 5f;
     private const float RunSpeed = 8f;
@@ -104,8 +108,8 @@ public sealed class PrototypePlayer : MonoBehaviour
         Look();
         Move();
 
-        if (Cursor.lockState == CursorLockMode.Locked && Input.GetMouseButtonDown(0))
-            TryInteract();
+        if (Cursor.lockState == CursorLockMode.Locked)
+            HandleLeftMouse();
     }
 
     private void UpdateHeldWheelFlip()
@@ -158,6 +162,59 @@ public sealed class PrototypePlayer : MonoBehaviour
             SetPaused(false);
     }
 
+    private void HandleLeftMouse()
+    {
+        if (Input.GetMouseButtonDown(0))
+        {
+            Ray startRay = new Ray(playerCamera.position, playerCamera.forward);
+            if (Physics.Raycast(startRay, out RaycastHit startHit, 8f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                PrototypeMachineStartButton startButton =
+                    startHit.collider.GetComponentInParent<PrototypeMachineStartButton>();
+                if (startButton != null && startButton.Machine != null &&
+                    startButton.Machine.HasWheel && !startButton.Machine.IsWorking &&
+                    !startButton.Machine.IsComplete)
+                {
+                    heldStartButton = startButton;
+                    machineStartHoldTime = 0f;
+                    return;
+                }
+            }
+            TryInteract();
+        }
+
+        if (heldStartButton == null) return;
+
+        if (!Input.GetMouseButton(0))
+        {
+            heldStartButton = null;
+            machineStartHoldTime = 0f;
+            return;
+        }
+
+        Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+        bool stillLookingAtButton =
+            Physics.Raycast(ray, out RaycastHit hit, 8f, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore) &&
+            hit.collider.GetComponentInParent<PrototypeMachineStartButton>() == heldStartButton;
+
+        if (!stillLookingAtButton)
+        {
+            heldStartButton = null;
+            machineStartHoldTime = 0f;
+            return;
+        }
+
+        machineStartHoldTime += Time.deltaTime;
+        if (machineStartHoldTime >= MachineStartHoldDuration)
+        {
+            heldStartButton.Machine.StartLoadedWork();
+            heldStartButton = null;
+            machineStartHoldTime = 0f;
+        }
+    }
+
     private void TryInteract()
     {
         if (playerCamera == null)
@@ -182,6 +239,10 @@ public sealed class PrototypePlayer : MonoBehaviour
         }
 
         PrototypeBoxTargeting pallet = hit.collider.GetComponent<PrototypeBoxTargeting>();
+        PrototypeMachineStartButton startButton = hit.collider.GetComponentInParent<PrototypeMachineStartButton>();
+        if (startButton != null)
+            return;
+
         PrototypeMachine machine = hit.collider.GetComponentInParent<PrototypeMachine>();
         PrototypeRollerWheel rollerWheel = hit.collider.GetComponentInParent<PrototypeRollerWheel>();
         PrototypeLooseWheel looseWheel = hit.collider.GetComponentInParent<PrototypeLooseWheel>();
@@ -221,7 +282,8 @@ public sealed class PrototypePlayer : MonoBehaviour
             return;
         }
 
-        if (looseWheel != null && hit.normal.y > 0.35f)
+        if (looseWheel != null && hit.normal.y > 0.35f &&
+            (!heldWheelDefective || looseWheel.IsDefective))
         {
             PlaceWheelOnWheel(hit, looseWheel);
             return;
@@ -248,12 +310,14 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (machine != null && machine.CanAcceptWheel)
         {
             heldWheelMachineAttempts++;
-            machine.StartWork(heldWheelMachineAttempts, heldWheelType, heldWheelKokile, heldWheelDefective);
+            bool loaded = machine.LoadWheel(heldWheelMachineAttempts, heldWheelType, heldWheelKokile, heldWheelDefective);
+            if (!loaded) return;
             Destroy(heldWheel);
             heldWheel = null;
             heldWheelProcessed = false;
             heldWheelDefective = false;
-            Debug.Log("Zavod: wheel " + heldWheelType + " installed. CNC attempt " + heldWheelMachineAttempts + " started.");
+            Debug.Log("Zavod: wheel " + heldWheelType + " / " + heldWheelKokile +
+                " loaded. Hold the blue start button for 3 seconds.");
             heldWheelType = "212";
             heldWheelKokile = "К1";
             heldWheelFlipAmount = 0f;
@@ -378,13 +442,15 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         BoxCollider wheelCollider = defectiveWheel.AddComponent<BoxCollider>();
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
+        PrototypeLooseWheel scrapWheel = defectiveWheel.AddComponent<PrototypeLooseWheel>();
+        scrapWheel.Initialize(heldWheelProcessed, true, heldWheelMachineAttempts, heldWheelType, heldWheelKokile);
 
         heldWheel = null;
         heldWheelProcessed = false;
         heldWheelDefective = false;
         heldWheelMachineAttempts = 0;
         heldWheelFlipAmount = 0f;
-        Debug.Log("Zavod: defective wheel placed on the red scrap plate.");
+        Debug.Log("Zavod: defective wheel placed on the red scrap plate. Defective wheels can be stacked.");
     }
 
     private void PickUpYellowWheel(PrototypeRollerWheel rollerWheel)
@@ -483,6 +549,48 @@ public sealed class PrototypePlayer : MonoBehaviour
         Collider targetCollider = target.GetComponent<Collider>();
         if (targetCollider != null)
             Destroy(targetCollider);
+    }
+
+    private void OnGUI()
+    {
+        if (heldStartButton == null || machineStartHoldTime <= 0f) return;
+        EnsureHoldRingTexture();
+        float progress = Mathf.Clamp01(machineStartHoldTime / MachineStartHoldDuration);
+        UpdateHoldRingTexture(progress);
+        const float size = 76f;
+        GUI.DrawTexture(new Rect((Screen.width - size) * 0.5f,
+            (Screen.height - size) * 0.5f, size, size), holdRingTexture);
+    }
+
+    private static void EnsureHoldRingTexture()
+    {
+        if (holdRingTexture != null) return;
+        holdRingTexture = new Texture2D(96, 96, TextureFormat.RGBA32, false);
+        holdRingTexture.wrapMode = TextureWrapMode.Clamp;
+        holdRingTexture.filterMode = FilterMode.Bilinear;
+    }
+
+    private void UpdateHoldRingTexture(float progress)
+    {
+        const int resolution = 96;
+        const float outerRadius = 43f;
+        const float innerRadius = 34f;
+        float[] unused = null;
+        Color[] pixels = new Color[resolution * resolution];
+        for (int y = 0; y < resolution; y++)
+        for (int x = 0; x < resolution; x++)
+        {
+            float dx = x - (resolution - 1) * 0.5f;
+            float dy = y - (resolution - 1) * 0.5f;
+            float radius = Mathf.Sqrt(dx * dx + dy * dy);
+            if (radius < innerRadius || radius > outerRadius) continue;
+            float angle = Mathf.Atan2(dx, dy) * Mathf.Rad2Deg;
+            if (angle < 0f) angle += 360f;
+            if (angle <= progress * 360f)
+                pixels[y * resolution + x] = Color.white;
+        }
+        holdRingTexture.SetPixels(pixels);
+        holdRingTexture.Apply();
     }
 
     private void Look()
