@@ -98,7 +98,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             character.transform.localScale = Vector3.one;
 
             // Keep the first-person view clear while retaining the visible body.
-            Transform headParts = FindDeep(character.transform, "Character 08 Head Parts");
+            Transform headParts = FindDeep(character.transform, "Character 01 Head Parts");
             movement.playerHeadParts = headParts;
             if (headParts != null)
                 headParts.gameObject.SetActive(false);
