@@ -200,7 +200,6 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (!Input.GetMouseButton(0))
         {
             heldStartButton.Machine.CancelStartHold();
-            heldStartButton.Machine.CancelStartHold();
             heldStartButton = null;
             machineStartHoldTime = 0f;
             return;
@@ -214,6 +213,7 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         if (!stillLookingAtButton)
         {
+            heldStartButton.Machine.CancelStartHold();
             heldStartButton = null;
             machineStartHoldTime = 0f;
             return;
