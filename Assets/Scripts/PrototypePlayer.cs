@@ -15,6 +15,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     private bool heldWheelDefective;
     private int heldWheelMachineAttempts;
     private string heldWheelType = "212";
+    private string heldWheelKokile = "К1";
     private float heldWheelFlipAmount;
     private bool isPaused;
 
@@ -197,16 +198,17 @@ public sealed class PrototypePlayer : MonoBehaviour
             else if (pallet != null)
             {
                 PrototypePalletInventory inventory = pallet.GetComponent<PrototypePalletInventory>();
-                if (inventory != null && inventory.TryTakeWheel(out string wheelType))
-                    CreateHeldWheel(false, wheelType);
+                if (inventory != null && inventory.TryTakeWheel(out string wheelType, out string kokile))
+                    CreateHeldWheel(false, wheelType, kokile);
             }
             else if (machine != null && machine.IsComplete)
             {
                 bool defective = machine.IsDefective;
                 int attempts = machine.MachineAttempts;
                 string wheelType = machine.WheelType;
+                string kokile = machine.Kokile;
                 machine.TakeProcessedWheel();
-                CreateHeldWheel(true, wheelType);
+                CreateHeldWheel(true, wheelType, kokile);
                 heldWheelMachineAttempts = attempts;
                 heldWheelDefective = defective;
                 if (defective)
@@ -246,13 +248,14 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (machine != null && machine.CanAcceptWheel)
         {
             heldWheelMachineAttempts++;
-            machine.StartWork(heldWheelMachineAttempts, heldWheelType, heldWheelDefective);
+            machine.StartWork(heldWheelMachineAttempts, heldWheelType, heldWheelKokile, heldWheelDefective);
             Destroy(heldWheel);
             heldWheel = null;
             heldWheelProcessed = false;
             heldWheelDefective = false;
             Debug.Log("Zavod: wheel " + heldWheelType + " installed. CNC attempt " + heldWheelMachineAttempts + " started.");
             heldWheelType = "212";
+            heldWheelKokile = "К1";
             heldWheelFlipAmount = 0f;
         }
     }
@@ -274,7 +277,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
 
         PrototypeLooseWheel looseWheel = placedWheel.AddComponent<PrototypeLooseWheel>();
-        looseWheel.Initialize(heldWheelProcessed, heldWheelDefective, heldWheelMachineAttempts, heldWheelType);
+        looseWheel.Initialize(heldWheelProcessed, heldWheelDefective, heldWheelMachineAttempts, heldWheelType, heldWheelKokile);
 
         heldWheel = null;
         heldWheelProcessed = false;
@@ -300,7 +303,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
 
         PrototypeLooseWheel loose = placedWheel.AddComponent<PrototypeLooseWheel>();
-        loose.Initialize(heldWheelProcessed, heldWheelDefective, heldWheelMachineAttempts, heldWheelType);
+        loose.Initialize(heldWheelProcessed, heldWheelDefective, heldWheelMachineAttempts, heldWheelType, heldWheelKokile);
 
         heldWheel = null;
         heldWheelProcessed = false;
@@ -318,6 +321,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         bool defective = looseWheel.IsDefective;
         int attempts = looseWheel.MachineAttempts;
         string wheelType = looseWheel.WheelType;
+        string kokile = looseWheel.Kokile;
         GameObject wheelObject = looseWheel.gameObject;
         looseWheel.PickUp(
             playerCamera,
@@ -329,6 +333,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         heldWheelDefective = defective;
         heldWheelMachineAttempts = attempts;
         heldWheelType = wheelType;
+        heldWheelKokile = kokile;
         heldWheelFlipAmount = 0f;
     }
 
@@ -349,7 +354,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         BoxCollider wheelCollider = placedWheel.AddComponent<BoxCollider>();
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
         PrototypeRollerWheel rollerWheel = placedWheel.AddComponent<PrototypeRollerWheel>();
-        rollerWheel.BeginProcessing(hit.collider.bounds, transform, wheelBody, heldWheelMachineAttempts, heldWheelType);
+        rollerWheel.BeginProcessing(hit.collider.bounds, transform, wheelBody, heldWheelMachineAttempts, heldWheelType, heldWheelKokile);
 
         heldWheel = null;
         heldWheelProcessed = false;
@@ -390,6 +395,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         GameObject wheelObject = rollerWheel.gameObject;
         int attempts = rollerWheel.MachineAttempts;
         string wheelType = rollerWheel.WheelType;
+        string kokile = rollerWheel.Kokile;
         rollerWheel.PickUp(
             playerCamera,
             new Vector3(0.42f, -0.32f, 0.75f),
@@ -399,10 +405,11 @@ public sealed class PrototypePlayer : MonoBehaviour
         heldWheelProcessed = false;
         heldWheelMachineAttempts = attempts;
         heldWheelType = wheelType;
+        heldWheelKokile = kokile;
         heldWheelFlipAmount = 0f;
     }
 
-    private void CreateHeldWheel(bool processed, string wheelType)
+    private void CreateHeldWheel(bool processed, string wheelType, string kokile)
     {
         if (heldWheel != null || playerCamera == null)
             return;
@@ -436,7 +443,8 @@ public sealed class PrototypePlayer : MonoBehaviour
         WheelTypeUtility.CreateLabel(
             wheelRoot.transform,
             "Wheel Type Reverse Marking",
-            WheelTypeUtility.IsValid(wheelType) ? wheelType : "212",
+            (WheelTypeUtility.IsValid(wheelType) ? wheelType : "212") + "\n" +
+                (WheelTypeUtility.IsValidKokile(kokile) ? kokile : "К1"),
             new Vector3(0.03f, -0.116f, -0.072f),
             new Vector3(-90f, 0f, 0f),
             60,
@@ -452,6 +460,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         heldWheelDefective = false;
         heldWheelMachineAttempts = 0;
         heldWheelType = WheelTypeUtility.IsValid(wheelType) ? wheelType : "212";
+        heldWheelKokile = WheelTypeUtility.IsValidKokile(kokile) ? kokile : "К1";
         heldWheelFlipAmount = 0f;
     }
 
