@@ -161,7 +161,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         bool wrongKokile = kokile != configuredKokile;
         isDefective = wheelWasAlreadyDefective || machineAttempts >= 4 || wrongType || wrongKokile;
         if (wrongType || wrongKokile)
-            Debug.LogWarning("Zavod: mismatch. Expected " + configuredWheelType + " / " +
+            Debug.LogWarning("Zavod: mismatch. Expected " + configuredVendor + " " + configuredModel + " / " +
                 configuredKokile + ", received " + wheelType + " / " + kokile + ".");
         StartCoroutine(WorkCycle());
         return true;
