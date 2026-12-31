@@ -24,6 +24,14 @@ public sealed class PrototypeMachine : MonoBehaviour
     public string ConfiguredKokile => configuredKokile;
     public bool CanAcceptWheel => !hasWheel && !isWorking && !isComplete;
     public bool CanConfigureSettings => !isWorking && !isComplete;
+    public bool IsChipBinFull
+    {
+        get
+        {
+            PrototypeChipBin bin = FindChipBin();
+            return bin != null && bin.IsFull;
+        }
+    }
     public bool IsDoorOpen
     {
         get
@@ -31,6 +39,15 @@ public sealed class PrototypeMachine : MonoBehaviour
             if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
             return machineDoor != null && machineDoor.IsOpen;
         }
+    }
+
+    private PrototypeChipBin FindChipBin()
+    {
+        string binName = gameObject.name == "Boundary North"
+            ? "North Machine Chip Bin"
+            : "South Machine Chip Bin";
+        GameObject binObject = GameObject.Find(binName);
+        return binObject != null ? binObject.GetComponent<PrototypeChipBin>() : null;
     }
 
     private void Awake()
@@ -75,7 +92,7 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     public void BeginStartHold()
     {
-        if (!hasWheel || isWorking || isComplete) return;
+        if (!hasWheel || isWorking || isComplete || IsChipBinFull) return;
         if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
         if (machineDoor != null) machineDoor.Close(3f);
     }
@@ -89,7 +106,12 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     public bool StartLoadedWork()
     {
-        if (!hasWheel || isWorking || isComplete) return false;
+        if (!hasWheel || isWorking || isComplete || IsChipBinFull)
+        {
+            if (IsChipBinFull)
+                Debug.LogWarning("Zavod: machine cannot start because its metal chip bin is full. Empty the bin first.");
+            return false;
+        }
         if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
         bool wrongType = wheelType != configuredWheelType;
         bool wrongKokile = kokile != configuredKokile;
@@ -104,13 +126,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     private IEnumerator WorkCycle()
     {
         isWorking = true;
-        // The door has already closed during the 3-second start-button hold.
-        // A small amount of metal swarf is added to this machine's bin throughout the cycle.
-        string binName = gameObject.name == "Boundary North"
-            ? "North Machine Chip Bin"
-            : "South Machine Chip Bin";
-        GameObject binObject = GameObject.Find(binName);
-        PrototypeChipBin chipBin = binObject != null ? binObject.GetComponent<PrototypeChipBin>() : null;
+        PrototypeChipBin chipBin = FindChipBin();
 
         const int chipDropIntervals = 20;
         float interval = WorkDuration / chipDropIntervals;
@@ -144,7 +160,6 @@ public sealed class PrototypeMachine : MonoBehaviour
         if (!hasWheel || isWorking || isComplete || !IsDoorOpen)
             return false;
 
-        // Keep mountedWheelVisual assigned until the player detaches the existing wheel object.
         hasWheel = false;
         isDefective = false;
         wheelWasAlreadyDefective = false;
