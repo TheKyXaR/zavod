@@ -6,6 +6,25 @@ using UnityEngine;
 public static class WheelTypeUtility
 {
     private static readonly string[] Types = { "212", "213", "628", "627", "367", "267" };
+    private static readonly string[] KokileTypes = { "К1", "К2", "К3", "К4" };
+
+    public static string[] GetAllKokileTypes()
+    {
+        return (string[])KokileTypes.Clone();
+    }
+
+    public static string GetRandomKokile()
+    {
+        return KokileTypes[Random.Range(0, KokileTypes.Length)];
+    }
+
+    public static bool IsValidKokile(string kokile)
+    {
+        if (string.IsNullOrEmpty(kokile)) return false;
+        for (int i = 0; i < KokileTypes.Length; i++)
+            if (KokileTypes[i] == kokile) return true;
+        return false;
+    }
 
     public static string[] GetAllTypes()
     {
