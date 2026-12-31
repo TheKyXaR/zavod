@@ -5,13 +5,73 @@ public sealed class PrototypeChipBin : MonoBehaviour
     private const float InnerWidth = 2.34f;
     private const float InnerLength = 1.84f;
     private const int MaxChips = 3000;
+    private const float PickupDistance = 5f;
+
     private int chipCount;
+    private Vector3 homePosition;
+    private Quaternion homeRotation;
+    private bool isBeingMoved;
+    private bool isWaitingForForklift;
+    private bool isBeingServiced;
+    private bool isReturned = true;
 
     public bool IsFull => chipCount >= MaxChips;
     public int ChipCount => chipCount;
     public int Capacity => MaxChips;
+    public bool IsReturnedToMachine => isReturned && !isBeingMoved && !isWaitingForForklift && !isBeingServiced;
+    public Vector3 HomePosition => homePosition;
 
-    public void Clear()
+    private void Awake()
+    {
+        homePosition = transform.position;
+        homeRotation = transform.rotation;
+    }
+
+    public bool BeginManualMove()
+    {
+        if (!IsReturnedToMachine) return false;
+        isBeingMoved = true;
+        isReturned = false;
+        return true;
+    }
+
+    public void MoveManually(Vector3 worldPosition)
+    {
+        if (!isBeingMoved) return;
+        Vector3 delta = worldPosition - transform.position;
+        delta.y = 0f;
+        transform.position += Vector3.ClampMagnitude(delta, 8f * Time.deltaTime);
+    }
+
+    public bool EndManualMove()
+    {
+        if (!isBeingMoved) return false;
+        isBeingMoved = false;
+
+        Vector3 current = transform.position;
+        Vector3 home = homePosition;
+        current.y = 0f;
+        home.y = 0f;
+        if (Vector3.Distance(current, home) < PickupDistance)
+        {
+            transform.position = homePosition;
+            transform.rotation = homeRotation;
+            isReturned = true;
+            return false;
+        }
+
+        isWaitingForForklift = true;
+        PrototypeForkliftService.GetOrCreate().RequestPickup(this);
+        return true;
+    }
+
+    public void SetServicing(bool value)
+    {
+        isBeingServiced = value;
+        if (value) isWaitingForForklift = false;
+    }
+
+    public void ClearAtServiceArea()
     {
         for (int i = transform.childCount - 1; i >= 0; i--)
         {
@@ -22,8 +82,20 @@ public sealed class PrototypeChipBin : MonoBehaviour
         chipCount = 0;
     }
 
+    public void CompleteReturn()
+    {
+        transform.SetParent(null, true);
+        transform.position = homePosition;
+        transform.rotation = homeRotation;
+        isBeingMoved = false;
+        isWaitingForForklift = false;
+        isBeingServiced = false;
+        isReturned = true;
+    }
+
     public void AddChips(int amount)
     {
+        if (!IsReturnedToMachine) return;
         for (int i = 0; i < amount && chipCount < MaxChips; i++)
         {
             GameObject chip = GameObject.CreatePrimitive(PrimitiveType.Cube);
