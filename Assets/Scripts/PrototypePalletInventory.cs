@@ -2,8 +2,8 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Holds 28 wheels in seven visible layers, four wheels per layer.
-/// The pallet becomes shorter after each completed layer and respawns after it is emptied.
+/// Holds 28 wheels of one randomly assigned type in seven visible layers.
+/// The pallet keeps its type when it respawns.
 /// </summary>
 [RequireComponent(typeof(BoxCollider))]
 public sealed class PrototypePalletInventory : MonoBehaviour
@@ -11,7 +11,6 @@ public sealed class PrototypePalletInventory : MonoBehaviour
     private const int WheelsPerLayer = 4;
     private const int LayerCount = 7;
     private const int TotalWheels = WheelsPerLayer * LayerCount;
-    private const float RespawnDelay = 10f;
 
     private float originalHeight;
     private float bottomY;
@@ -19,8 +18,10 @@ public sealed class PrototypePalletInventory : MonoBehaviour
     private Vector3 originalScale;
     private Quaternion originalRotation;
     private int wheelsTaken;
+    private string wheelType;
 
     public int WheelsRemaining => TotalWheels - wheelsTaken;
+    public string WheelType => wheelType;
 
     private void Awake()
     {
@@ -29,10 +30,31 @@ public sealed class PrototypePalletInventory : MonoBehaviour
         originalPosition = transform.position;
         originalRotation = transform.rotation;
         bottomY = transform.position.y - originalHeight * 0.5f;
+
+        if (!WheelTypeUtility.IsValid(wheelType))
+            wheelType = WheelTypeUtility.GetRandomType();
+    }
+
+    private void Start()
+    {
+        EnsureTypeLabel();
+        Debug.Log("Zavod: " + gameObject.name + " assigned wheel type " + wheelType + ".");
+    }
+
+    public void SetWheelType(string type)
+    {
+        wheelType = WheelTypeUtility.IsValid(type) ? type : WheelTypeUtility.GetRandomType();
+        EnsureTypeLabel();
     }
 
     public bool TryTakeWheel()
     {
+        return TryTakeWheel(out _);
+    }
+
+    public bool TryTakeWheel(out string takenWheelType)
+    {
+        takenWheelType = wheelType;
         if (wheelsTaken >= TotalWheels)
             return false;
 
@@ -40,17 +62,10 @@ public sealed class PrototypePalletInventory : MonoBehaviour
 
         if (wheelsTaken >= TotalWheels)
         {
-            // Restore the pallet's original full-height transform, not its depleted transform.
-            Vector3 respawnPosition = originalPosition;
-            Vector3 respawnScale = originalScale;
-            Quaternion respawnRotation = originalRotation;
-            string palletName = gameObject.name;
-
-            Debug.Log("Zavod: pallet is empty. A new pallet will appear in 10 seconds.");
             GameObject timerObject = new GameObject("Pallet Respawn Timer");
             PrototypePalletRespawner respawner = timerObject.AddComponent<PrototypePalletRespawner>();
-            respawner.Schedule(palletName, respawnPosition, respawnScale, respawnRotation);
-
+            respawner.Schedule(gameObject.name, originalPosition, originalScale, originalRotation, wheelType);
+            Debug.Log("Zavod: pallet is empty. A new pallet of type " + wheelType + " will appear in 10 seconds.");
             Destroy(gameObject);
             return true;
         }
@@ -73,6 +88,57 @@ public sealed class PrototypePalletInventory : MonoBehaviour
 
         return true;
     }
+
+    private void EnsureTypeLabel()
+    {
+        PalletWheelTypeLabel label = GetComponent<PalletWheelTypeLabel>();
+        if (label == null)
+            label = gameObject.AddComponent<PalletWheelTypeLabel>();
+        label.SetText(wheelType);
+    }
+}
+
+/// <summary>
+/// Keeps the wheel type readable on the pallet's front face while the pallet changes height.
+/// </summary>
+public sealed class PalletWheelTypeLabel : MonoBehaviour
+{
+    private TextMesh textMesh;
+
+    public void SetText(string value)
+    {
+        if (textMesh == null)
+        {
+            TextMesh existing = GetComponentInChildren<TextMesh>();
+            if (existing != null && existing.gameObject.name == "Pallet Wheel Type Label")
+                textMesh = existing;
+            else
+            {
+                GameObject label = new GameObject("Pallet Wheel Type Label");
+                label.transform.SetParent(transform, false);
+                textMesh = label.AddComponent<TextMesh>();
+                textMesh.anchor = TextAnchor.MiddleCenter;
+                textMesh.alignment = TextAlignment.Center;
+                textMesh.fontSize = 100;
+                textMesh.characterSize = 0.1f;
+                textMesh.color = Color.white;
+            }
+        }
+
+        textMesh.text = value;
+        textMesh.transform.localPosition = new Vector3(0f, 0f, -0.505f);
+        textMesh.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+    }
+
+    private void LateUpdate()
+    {
+        if (textMesh == null) return;
+        Vector3 scale = transform.lossyScale;
+        textMesh.transform.localScale = new Vector3(
+            1.8f / Mathf.Max(0.001f, scale.x),
+            1.8f / Mathf.Max(0.001f, scale.y),
+            1.8f / Mathf.Max(0.001f, scale.z));
+    }
 }
 
 /// <summary>
@@ -80,12 +146,12 @@ public sealed class PrototypePalletInventory : MonoBehaviour
 /// </summary>
 public sealed class PrototypePalletRespawner : MonoBehaviour
 {
-    public void Schedule(string palletName, Vector3 position, Vector3 scale, Quaternion rotation)
+    public void Schedule(string palletName, Vector3 position, Vector3 scale, Quaternion rotation, string wheelType)
     {
-        StartCoroutine(RespawnAfterDelay(palletName, position, scale, rotation));
+        StartCoroutine(RespawnAfterDelay(palletName, position, scale, rotation, wheelType));
     }
 
-    private IEnumerator RespawnAfterDelay(string palletName, Vector3 position, Vector3 scale, Quaternion rotation)
+    private IEnumerator RespawnAfterDelay(string palletName, Vector3 position, Vector3 scale, Quaternion rotation, string wheelType)
     {
         yield return new WaitForSeconds(10f);
 
@@ -100,16 +166,15 @@ public sealed class PrototypePalletRespawner : MonoBehaviour
         {
             Material material = palletRenderer.material;
             material.color = Color.black;
-            if (material.HasProperty("_BaseColor"))
-                material.SetColor("_BaseColor", Color.black);
-            if (material.HasProperty("_Color"))
-                material.SetColor("_Color", Color.black);
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.black);
+            if (material.HasProperty("_Color")) material.SetColor("_Color", Color.black);
         }
 
         pallet.AddComponent<PrototypeBoxTargeting>();
-        pallet.AddComponent<PrototypePalletInventory>();
+        PrototypePalletInventory inventory = pallet.AddComponent<PrototypePalletInventory>();
+        inventory.SetWheelType(wheelType);
 
-        Debug.Log("Zavod: replacement pallet spawned with 28 wheels.");
+        Debug.Log("Zavod: replacement pallet spawned with 28 wheels of type " + wheelType + ".");
         Destroy(gameObject);
     }
 }
