@@ -5,13 +5,11 @@ public sealed class PrototypeMachine : MonoBehaviour
 {
     private const float WorkDuration = 20f;
 
-    private Renderer[] machineRenderers;
     private PrototypeMachineDoor machineDoor;
     private bool hasWheel, isWorking, isComplete, isDefective, wheelWasAlreadyDefective;
     private int machineAttempts;
     private string wheelType = "212", configuredWheelType = "212";
     private string kokile = "К1", configuredKokile = "К1";
-    private Coroutine blinkRoutine;
     private GameObject mountedWheelVisual;
     private bool mountedWheelWasProcessed;
 
@@ -37,7 +35,6 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     private void Awake()
     {
-        machineRenderers = GetComponentsInChildren<Renderer>(true);
         machineDoor = GetComponent<PrototypeMachineDoor>();
     }
 
@@ -116,13 +113,9 @@ public sealed class PrototypeMachine : MonoBehaviour
         isWorking = false;
         isComplete = true;
         if (isDefective)
-        {
             Debug.Log("Zavod: wheel " + wheelType + " became defective.");
-        }
         else
-        {
             Debug.Log("Zavod: wheel " + wheelType + " processing completed.");
-        }
     }
 
     public bool TakeLoadedWheel(out int attempts, out string type, out string kokileValue,
@@ -145,15 +138,12 @@ public sealed class PrototypeMachine : MonoBehaviour
         machineAttempts = 0;
         wheelType = "212";
         kokile = "К1";
-        ApplyColor(EmptyColor);
         return true;
     }
 
     public void TakeProcessedWheel()
     {
         if (!isComplete) return;
-        if (blinkRoutine != null) StopCoroutine(blinkRoutine);
-        blinkRoutine = null;
         if (mountedWheelVisual != null) Destroy(mountedWheelVisual);
         mountedWheelVisual = null;
         mountedWheelWasProcessed = false;
@@ -161,7 +151,5 @@ public sealed class PrototypeMachine : MonoBehaviour
         machineAttempts = 0;
         wheelType = "212";
         kokile = "К1";
-        ApplyColor(EmptyColor);
     }
-
 }
