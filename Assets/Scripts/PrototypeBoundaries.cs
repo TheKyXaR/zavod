@@ -45,12 +45,12 @@ public static class PrototypeBoundaries
         if (south.GetComponent<PrototypeMachine>() == null)
             south.AddComponent<PrototypeMachine>();
 
-        // Put both consoles at the left end of each machine, facing the roller/work area.
-        // The opposite yaw signs mirror the 25-degree angle for the two machine faces.
+        // Angled operator consoles sit at the inner/roller-facing end of each machine.
+        // Each console is kept in world space so the machine's non-uniform scale cannot shear it.
         CreateAngledSettingsHousing(north, "North Machine Settings Housing",
-            "North Machine Settings Plate", new Vector3(-0.48f, 0f, -0.5f), -155f);
+            "North Machine Settings Plate", new Vector3(-0.46f, 0f, -0.58f), 180f, 25f);
         CreateAngledSettingsHousing(south, "South Machine Settings Housing",
-            "South Machine Settings Plate", new Vector3(-0.48f, 0f, 0.5f), -25f);
+            "South Machine Settings Plate", new Vector3(-0.46f, 0f, 0.58f), 0f, -25f);
 
         CreateMachineStartButton(north, "North Machine Start Button",
             new Vector3(0.15f, -0.3667f, -0.75f));
@@ -88,27 +88,37 @@ public static class PrototypeBoundaries
 
     private static void CreateAngledSettingsHousing(
         GameObject machine, string housingName, string plateName,
-        Vector3 localPosition, float rotationY)
+        Vector3 machineLocalPosition, float facingYaw, float tiltDegrees)
     {
-        // Blue angled console housing, approximately 0.9 m wide and 1.6 m tall.
-        GameObject housing = CreateBox(housingName, machine.transform.position,
-            new Vector3(0.9f, 1.6f, 0.3f), WallColor);
-        housing.transform.SetParent(machine.transform, false);
-        housing.transform.localPosition = localPosition;
-        housing.transform.localRotation = Quaternion.Euler(0f, rotationY, 0f);
-        // Machine roots are scaled (5, 6, 2): compensate to preserve world dimensions.
-        housing.transform.localScale = new Vector3(0.18f, 0.266667f, 0.15f);
+        // Console body: a compact blue CNC operator station.
+        GameObject housing = CreateBox(housingName, Vector3.zero,
+            new Vector3(0.92f, 1.55f, 0.34f), WallColor);
+        housing.transform.SetParent(null, true);
+        housing.transform.position = machine.transform.TransformPoint(machineLocalPosition);
+        housing.transform.rotation = machine.transform.rotation *
+            Quaternion.Euler(tiltDegrees, facingYaw, 0f);
+        housing.transform.localScale = new Vector3(0.92f, 1.55f, 0.34f);
 
-        GameObject plate = CreateBox(plateName, housing.transform.position,
-            new Vector3(0.72f, 1.28f, 0.025f), new Color(0.55f, 0.58f, 0.62f));
+        // Dark inset bezel gives the control panel a framed industrial-console appearance.
+        GameObject bezel = CreateBox(plateName + " Bezel", Vector3.zero,
+            new Vector3(0.78f, 1.32f, 0.055f), new Color(0.12f, 0.14f, 0.17f));
+        bezel.transform.SetParent(housing.transform, false);
+        bezel.transform.localPosition = new Vector3(0f, 0f, 0.192f);
+        bezel.transform.localRotation = Quaternion.identity;
+        bezel.transform.localScale = new Vector3(0.78f, 1.32f, 0.055f);
+
+        // Interactive grey face plate is mounted on the sloped front surface.
+        GameObject plate = CreateBox(plateName, Vector3.zero,
+            new Vector3(0.70f, 1.22f, 0.025f), new Color(0.55f, 0.58f, 0.62f));
         plate.transform.SetParent(housing.transform, false);
-        plate.transform.localPosition = new Vector3(0f, 0f, 0.51f);
+        plate.transform.localPosition = new Vector3(0f, 0f, 0.228f);
         plate.transform.localRotation = Quaternion.identity;
-        // The panel sits on the outward-facing slanted surface of the housing.
-        plate.transform.localScale = new Vector3(0.8f, 0.8f, 0.08f);
+        plate.transform.localScale = new Vector3(0.70f, 1.22f, 0.025f);
 
-        if (plate.GetComponent<PrototypeMachineSettingsBoard>() == null)
-            plate.AddComponent<PrototypeMachineSettingsBoard>();
+        PrototypeMachineSettingsBoard board = plate.GetComponent<PrototypeMachineSettingsBoard>();
+        if (board == null)
+            board = plate.AddComponent<PrototypeMachineSettingsBoard>();
+        board.Initialize(machine.GetComponent<PrototypeMachine>());
     }
 
     private static void CreateMachineSettingsPlate(GameObject machine, string plateName, float localZ, float rotationY)
