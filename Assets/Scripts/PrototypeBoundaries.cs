@@ -76,6 +76,7 @@ public static class PrototypeBoundaries
         if (notePlate.GetComponent<MachineNoteBoard>() == null)
             notePlate.AddComponent<MachineNoteBoard>();
 
+        CreateChipBins(north, south, bounds);
         CreateStorageBoxes(bounds);
         CreateExitBlock(bounds);
         CreateDefectScrapPlate(bounds);
@@ -289,6 +290,34 @@ public static class PrototypeBoundaries
 
         if (plate.GetComponent<PrototypeMachineSettingsBoard>() == null)
             plate.AddComponent<PrototypeMachineSettingsBoard>();
+    }
+
+    private static void CreateChipBins(GameObject north, GameObject south, Bounds floorBounds)
+    {
+        const float binWidth = WallLength * 0.5f; // Half the machine width: 2.5 m.
+        const float binLength = WallThickness;    // Same as machine depth: 2 m.
+        const float binHeight = 2.2f;
+        const float gap = 0.1f;
+
+        float floorY = floorBounds.max.y;
+        float machineHalfDepth = WallThickness * 0.5f;
+        float binHalfLength = binLength * 0.5f;
+
+        // Each bin is placed behind its machine, away from the central working area.
+        Vector3 northPosition = new Vector3(
+            north.transform.position.x,
+            floorY + binHeight * 0.5f,
+            north.transform.position.z + machineHalfDepth + binHalfLength + gap);
+
+        Vector3 southPosition = new Vector3(
+            south.transform.position.x,
+            floorY + binHeight * 0.5f,
+            south.transform.position.z - machineHalfDepth - binHalfLength - gap);
+
+        CreateBox("North Machine Chip Bin", northPosition,
+            new Vector3(binWidth, binHeight, binLength), new Color(0.30f, 0.32f, 0.35f));
+        CreateBox("South Machine Chip Bin", southPosition,
+            new Vector3(binWidth, binHeight, binLength), new Color(0.30f, 0.32f, 0.35f));
     }
 
     private static void CreateStorageBoxes(Bounds floorBounds)
