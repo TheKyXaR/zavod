@@ -38,9 +38,9 @@ public static class PrototypeBoundaries
         // Build each machine shell from four solid sections, leaving a real opening
         // through the inner face so the recessed door leaf remains visible.
         GameObject north = CreateMachineBody("Boundary North",
-            new Vector3(bounds.center.x, centerY, bounds.center.z + offset), -0.7f);
+            new Vector3(bounds.center.x, centerY, bounds.center.z + offset), -0.7f, -1f);
         GameObject south = CreateMachineBody("Boundary South",
-            new Vector3(bounds.center.x, centerY, bounds.center.z - offset), 0.7f);
+            new Vector3(bounds.center.x, centerY, bounds.center.z - offset), 0.7f, 1f);
 
         // Exact world-space transforms from the user's Unity Inspector screenshots.
         // Left machine: blue housing, black bezel and white interactive face.
@@ -82,7 +82,8 @@ public static class PrototypeBoundaries
     }
 
 
-    private static GameObject CreateMachineBody(string machineName, Vector3 worldPosition, float doorCenterX)
+    private static GameObject CreateMachineBody(
+        string machineName, Vector3 worldPosition, float doorCenterX, float faceDirection)
     {
         GameObject existing = GameObject.Find(machineName);
         if (existing != null && existing.GetComponent<PrototypeMachine>() != null)
@@ -95,36 +96,94 @@ public static class PrototypeBoundaries
 
         const float doorWidth = 1.72f;
         const float doorHeight = 4.82f;
+        const float frontDepth = 0.20f;
+        const float backDepth = 0.28f;
+        const float sideThickness = 0.22f;
+        const float topBottomThickness = 0.22f;
         const float halfWidth = WallLength * 0.5f;
         const float halfHeight = WallHeight * 0.5f;
         float doorMinX = doorCenterX - doorWidth * 0.5f;
         float doorMaxX = doorCenterX + doorWidth * 0.5f;
-        float sideLeftWidth = doorMinX + halfWidth;
-        float sideRightWidth = halfWidth - doorMaxX;
         float doorBottom = -doorHeight * 0.5f;
         float doorTop = doorHeight * 0.5f;
-        float topHeight = halfHeight - doorTop;
-        float bottomHeight = doorBottom + halfHeight;
 
-        // Left and right full-height sections.
-        AddMachineShellSection(root, machineName + " Shell Left",
-            new Vector3(-halfWidth + sideLeftWidth * 0.5f, 0f, 0f),
-            new Vector3(sideLeftWidth, WallHeight, WallThickness));
-        AddMachineShellSection(root, machineName + " Shell Right",
-            new Vector3(doorMaxX + sideRightWidth * 0.5f, 0f, 0f),
-            new Vector3(sideRightWidth, WallHeight, WallThickness));
+        // Back wall remains completely intact: the opening is only in the front skin.
+        AddMachineShellSection(root, machineName + " Back Wall",
+            new Vector3(0f, 0f, -faceDirection * (WallThickness * 0.5f - backDepth * 0.5f)),
+            new Vector3(WallLength, WallHeight, backDepth));
 
-        // Top and bottom sections bridge only the door width, forming a genuine cut-out.
-        AddMachineShellSection(root, machineName + " Shell Top",
-            new Vector3(doorCenterX, doorTop + topHeight * 0.5f, 0f),
-            new Vector3(doorWidth, topHeight, WallThickness));
-        AddMachineShellSection(root, machineName + " Shell Bottom",
-            new Vector3(doorCenterX, -halfHeight + bottomHeight * 0.5f, 0f),
-            new Vector3(doorWidth, bottomHeight, WallThickness));
+        // Side walls and top/bottom close the enclosure without blocking the door opening.
+        AddMachineShellSection(root, machineName + " Side Left",
+            new Vector3(-halfWidth + sideThickness * 0.5f, 0f, 0f),
+            new Vector3(sideThickness, WallHeight, WallThickness));
+        AddMachineShellSection(root, machineName + " Side Right",
+            new Vector3(halfWidth - sideThickness * 0.5f, 0f, 0f),
+            new Vector3(sideThickness, WallHeight, WallThickness));
+        AddMachineShellSection(root, machineName + " Top",
+            new Vector3(0f, halfHeight - topBottomThickness * 0.5f, 0f),
+            new Vector3(WallLength, topBottomThickness, WallThickness));
+        AddMachineShellSection(root, machineName + " Bottom",
+            new Vector3(0f, -halfHeight + topBottomThickness * 0.5f, 0f),
+            new Vector3(WallLength, topBottomThickness, WallThickness));
 
-        // Add the controller only after all renderers have been created.
+        // Front skin is split into four sections around the door aperture only.
+        float leftWidth = doorMinX + halfWidth;
+        float rightWidth = halfWidth - doorMaxX;
+        float lowerHeight = doorBottom + halfHeight;
+        float upperHeight = halfHeight - doorTop;
+        float frontZ = faceDirection * (WallThickness * 0.5f - frontDepth * 0.5f);
+
+        AddMachineShellSection(root, machineName + " Front Left",
+            new Vector3(-halfWidth + leftWidth * 0.5f, 0f, frontZ),
+            new Vector3(leftWidth, WallHeight, frontDepth));
+        AddMachineShellSection(root, machineName + " Front Right",
+            new Vector3(doorMaxX + rightWidth * 0.5f, 0f, frontZ),
+            new Vector3(rightWidth, WallHeight, frontDepth));
+        AddMachineShellSection(root, machineName + " Front Top",
+            new Vector3(doorCenterX, doorTop + upperHeight * 0.5f, frontZ),
+            new Vector3(doorWidth, upperHeight, frontDepth));
+        AddMachineShellSection(root, machineName + " Front Bottom",
+            new Vector3(doorCenterX, -halfHeight + lowerHeight * 0.5f, frontZ),
+            new Vector3(doorWidth, lowerHeight, frontDepth));
+
         root.AddComponent<PrototypeMachine>();
+
+        // Internal wheel spindle: a dark hub and horizontal shaft extending from the back wall
+        // towards the opening. Its axis is Z, matching the wheel's vertical mounting plane.
+        CreateMachineSpindle(root, machineName, doorCenterX, faceDirection);
         return root;
+    }
+
+    private static void CreateMachineSpindle(
+        GameObject machine, string machineName, float doorCenterX, float faceDirection)
+    {
+        GameObject spindle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        spindle.name = machineName + " Wheel Spindle";
+        spindle.transform.position = machine.transform.TransformPoint(
+            new Vector3(doorCenterX / WallLength, -0.20f / WallHeight, -faceDirection * 0.22f));
+        spindle.transform.rotation = Quaternion.LookRotation(
+            machine.transform.forward * faceDirection, Vector3.up) *
+            Quaternion.Euler(90f, 0f, 0f);
+        spindle.transform.localScale = new Vector3(0.11f, 0.62f, 0.11f);
+        SetRuntimeColor(spindle, new Color(0.16f, 0.18f, 0.21f));
+
+        GameObject hub = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        hub.name = machineName + " Spindle Hub";
+        hub.transform.position = machine.transform.TransformPoint(
+            new Vector3(doorCenterX / WallLength, -0.20f / WallHeight, -faceDirection * 0.68f));
+        hub.transform.rotation = spindle.transform.rotation;
+        hub.transform.localScale = new Vector3(0.24f, 0.10f, 0.24f);
+        SetRuntimeColor(hub, new Color(0.32f, 0.35f, 0.39f));
+    }
+
+    private static void SetRuntimeColor(GameObject target, Color color)
+    {
+        Renderer renderer = target.GetComponent<Renderer>();
+        if (renderer == null) return;
+        Material material = renderer.material;
+        material.color = color;
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+        if (material.HasProperty("_Color")) material.SetColor("_Color", color);
     }
 
     private static void AddMachineShellSection(
