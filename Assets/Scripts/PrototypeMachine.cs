@@ -3,7 +3,7 @@ using UnityEngine;
 
 public sealed class PrototypeMachine : MonoBehaviour
 {
-    private const float WheelDiameterMm = 650f;
+    private const float WheelDiameterMm = 162.9f;
     private const int ChipDropIntervals = 20;
     private float programF = 0.2f;
     private float programS = 1600f;
