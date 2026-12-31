@@ -5,7 +5,6 @@ using UnityEngine;
 /// CNC machine: blue = empty, cyan = loaded, green = processing,
 /// blinking green = completed, red = defective.
 /// </summary>
-[RequireComponent(typeof(Renderer))]
 public sealed class PrototypeMachine : MonoBehaviour
 {
     private static readonly Color EmptyColor = new Color(0.12f, 0.35f, 0.9f, 1f);
@@ -15,7 +14,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     private static readonly Color DefectColor = new Color(0.9f, 0.05f, 0.05f, 1f);
     private const float WorkDuration = 3f;
 
-    private Renderer machineRenderer;
+    private Renderer[] machineRenderers;
     private bool hasWheel;
     private bool isWorking;
     private bool isComplete;
@@ -42,7 +41,7 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     private void Awake()
     {
-        machineRenderer = GetComponent<Renderer>();
+        machineRenderers = GetComponentsInChildren<Renderer>(true);
         ApplyColor(EmptyColor);
     }
 
@@ -137,11 +136,17 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     private void ApplyColor(Color color)
     {
-        if (machineRenderer == null) machineRenderer = GetComponent<Renderer>();
-        if (machineRenderer == null) return;
-        Material material = machineRenderer.material;
-        material.color = color;
-        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
-        if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+        if (machineRenderers == null || machineRenderers.Length == 0)
+            machineRenderers = GetComponentsInChildren<Renderer>(true);
+
+        for (int i = 0; i < machineRenderers.Length; i++)
+        {
+            Renderer target = machineRenderers[i];
+            if (target == null) continue;
+            Material material = target.material;
+            material.color = color;
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+            if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+        }
     }
 }
