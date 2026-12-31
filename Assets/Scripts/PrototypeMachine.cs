@@ -3,11 +3,6 @@ using UnityEngine;
 
 public sealed class PrototypeMachine : MonoBehaviour
 {
-    private static readonly Color EmptyColor = new Color(0.12f, 0.35f, 0.9f, 1f);
-    private static readonly Color LoadedColor = new Color(0.25f, 0.8f, 1f, 1f);
-    private static readonly Color WorkingColor = new Color(0.1f, 0.75f, 0.25f, 1f);
-    private static readonly Color CompleteColor = new Color(0.2f, 1f, 0.2f, 1f);
-    private static readonly Color DefectColor = new Color(0.9f, 0.05f, 0.05f, 1f);
     private const float WorkDuration = 20f;
 
     private Renderer[] machineRenderers;
@@ -44,7 +39,6 @@ public sealed class PrototypeMachine : MonoBehaviour
     {
         machineRenderers = GetComponentsInChildren<Renderer>(true);
         machineDoor = GetComponent<PrototypeMachineDoor>();
-        ApplyColor(EmptyColor);
     }
 
     public void SetConfiguredWheelType(string type)
@@ -67,7 +61,6 @@ public sealed class PrototypeMachine : MonoBehaviour
         isDefective = alreadyDefective;
         mountedWheelWasProcessed = alreadyProcessed;
         hasWheel = true;
-        ApplyColor(LoadedColor);
         return true;
     }
 
@@ -114,7 +107,6 @@ public sealed class PrototypeMachine : MonoBehaviour
     private IEnumerator WorkCycle()
     {
         isWorking = true;
-        ApplyColor(WorkingColor);
         // The door has already closed during the 3-second start-button hold.
         yield return new WaitForSeconds(WorkDuration);
 
@@ -125,24 +117,11 @@ public sealed class PrototypeMachine : MonoBehaviour
         isComplete = true;
         if (isDefective)
         {
-            ApplyColor(DefectColor);
             Debug.Log("Zavod: wheel " + wheelType + " became defective.");
         }
         else
         {
-            blinkRoutine = StartCoroutine(BlinkComplete());
             Debug.Log("Zavod: wheel " + wheelType + " processing completed.");
-        }
-    }
-
-    private IEnumerator BlinkComplete()
-    {
-        while (isComplete && !isDefective)
-        {
-            ApplyColor(CompleteColor);
-            yield return new WaitForSeconds(0.45f);
-            ApplyColor(EmptyColor);
-            yield return new WaitForSeconds(0.45f);
         }
     }
 
@@ -185,17 +164,4 @@ public sealed class PrototypeMachine : MonoBehaviour
         ApplyColor(EmptyColor);
     }
 
-    private void ApplyColor(Color color)
-    {
-        if (machineRenderers == null || machineRenderers.Length == 0)
-            machineRenderers = GetComponentsInChildren<Renderer>(true);
-        foreach (Renderer target in machineRenderers)
-        {
-            if (target == null) continue;
-            Material material = target.material;
-            material.color = color;
-            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
-            if (material.HasProperty("_Color")) material.SetColor("_Color", color);
-        }
-    }
 }
