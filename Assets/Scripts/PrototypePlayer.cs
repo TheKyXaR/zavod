@@ -188,6 +188,7 @@ public sealed class PrototypePlayer : MonoBehaviour
                 {
                     heldStartButton = startButton;
                     machineStartHoldTime = 0f;
+                    startButton.Machine.BeginStartHold();
                     return;
                 }
             }
@@ -198,6 +199,8 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         if (!Input.GetMouseButton(0))
         {
+            heldStartButton.Machine.CancelStartHold();
+            heldStartButton.Machine.CancelStartHold();
             heldStartButton = null;
             machineStartHoldTime = 0f;
             return;
@@ -334,7 +337,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             mountedVisual.transform.SetParent(spindleTarget.transform, false);
             // The wheel lies flat on the spindle platform; the spindle head passes through its centre.
             // Parent platform has a 0.1 Y scale, so local Y=2 places the wheel just above its surface.
-            mountedVisual.transform.localPosition = new Vector3(0f, 2f, 0f);
+            mountedVisual.transform.localPosition = new Vector3(0f, 3f, 0f);
             mountedVisual.transform.localRotation = Quaternion.identity;
             mountedVisual.transform.localScale = Vector3.one;
             targetMachine.SetMountedWheelVisual(mountedVisual);
