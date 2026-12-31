@@ -26,20 +26,23 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
     private Transform player;
     private int machineAttempts;
     private string wheelType = "212";
+    private string kokile = "К1";
 
     public static float GreenChancePercent { get; set; } = 50f;
 
     public bool CanBePickedUp => result == RollerResult.Yellow;
     public int MachineAttempts => machineAttempts;
     public string WheelType => wheelType;
+    public string Kokile => kokile;
 
-    public void BeginProcessing(Bounds bounds, Transform playerTransform, Renderer bodyRenderer, int attempts, string type)
+    public void BeginProcessing(Bounds bounds, Transform playerTransform, Renderer bodyRenderer, int attempts, string type, string wheelKokile = "К1")
     {
         rollersBounds = bounds;
         player = playerTransform;
         wheelBody = bodyRenderer;
         machineAttempts = Mathf.Max(0, attempts);
         wheelType = WheelTypeUtility.IsValid(type) ? type : "212";
+        kokile = WheelTypeUtility.IsValidKokile(wheelKokile) ? wheelKokile : "К1";
         StartCoroutine(ProcessWheel());
     }
 
