@@ -427,6 +427,17 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         PrototypeRollerWheel rollerWheel = hit.collider.GetComponentInParent<PrototypeRollerWheel>();
         PrototypeLooseWheel looseWheel = hit.collider.GetComponentInParent<PrototypeLooseWheel>();
+
+        if (heldWheel == null && rollerWheel != null && selectedHotbarSlot == 1)
+        {
+            if (rollerWheel.BlowWithAir())
+                ShowInteractionMessage("Обдувка виконана. Перевірка колеса...");
+            else if (rollerWheel.IsWaitingForAirBlow)
+                ShowInteractionMessage("Використовується пістолет обдувки.");
+            else
+                ShowInteractionMessage("Це колесо вже обдувається або перевірене.");
+            return;
+        }
         bool hitRollers = hit.collider.gameObject.name == "Grey Exit Block";
         bool hitDefectPlate = hit.collider.gameObject.name == "Red Defect Scrap Plate";
         bool hitFloor = hit.collider.gameObject.name == "Plane" && hit.normal.y > 0.5f;
@@ -651,7 +662,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         heldWheelProcessed = false;
         heldWheelDefective = false;
         heldWheelFlipAmount = 0f;
-        Debug.Log("Zavod: wheel " + heldWheelType + " placed on the rollers. Processing started for 3 seconds.");
+        ShowInteractionMessage("Колесо на лінії. Виберіть пістолет обдувки (слот 2) та натисніть ЛКМ по колесу.");
     }
 
     private void PlaceDefectiveWheelOnPlate(RaycastHit hit)
