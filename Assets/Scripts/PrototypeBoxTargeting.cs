@@ -63,7 +63,7 @@ public sealed class PrototypeBoxTargeting : MonoBehaviour
 
         viewCamera = Camera.main;
         if (viewCamera == null)
-            viewCamera = FindObjectOfType<Camera>();
+            viewCamera = FindFirstObjectByType<Camera>();
     }
 
     private void OnGUI()
