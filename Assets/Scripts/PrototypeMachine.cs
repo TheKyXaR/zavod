@@ -3,11 +3,23 @@ using UnityEngine;
 
 public sealed class PrototypeMachine : MonoBehaviour
 {
-    private const float WorkDuration = 20f;
+    private const float WheelDiameterMm = 650f;
+    private const int ChipDropIntervals = 20;
+    private float programF = 0.2f;
+    private float programS = 1600f;
+    private float programN = 120f;
+    private float lastCycleSeconds;
 
     private PrototypeMachineDoor machineDoor;
     private bool hasWheel, isWorking, isComplete, isDefective, wheelWasAlreadyDefective;
     public string LastStartError { get; private set; } = "";
+    public float ProgramF => programF;
+    public float ProgramS => programS;
+    public float ProgramN => programN;
+    public float CutterSpeedMmPerMinute => programN > 0f ? programF * programS * 100f / programN : 0f;
+    public float EstimatedCycleSeconds => CutterSpeedMmPerMinute > 0f
+        ? (Mathf.PI * WheelDiameterMm / CutterSpeedMmPerMinute) * 60f : 0f;
+    public float LastCycleSeconds => lastCycleSeconds;
     private int machineAttempts;
     private string wheelType = "Volvo|212";
     private string configuredVendor = "Volvo", configuredModel = "212";
@@ -89,6 +101,24 @@ public sealed class PrototypeMachine : MonoBehaviour
         configuredModel = model;
     }
 
+    public void SetProgramF(float value)
+    {
+        if (CanConfigureSettings && value > 0f)
+            programF = Mathf.Clamp(value, 0.001f, 100f);
+    }
+
+    public void SetProgramS(float value)
+    {
+        if (CanConfigureSettings && value > 0f)
+            programS = Mathf.Clamp(value, 1f, 100000f);
+    }
+
+    public void SetProgramN(float value)
+    {
+        if (CanConfigureSettings)
+            programN = Mathf.Clamp(value, 0f, 120f);
+    }
+
     public void SetConfiguredKokile(string value)
     {
         if (CanConfigureSettings && WheelTypeUtility.IsValidKokile(value)) configuredKokile = value;
@@ -121,7 +151,7 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     public void BeginStartHold()
     {
-        if (!hasWheel || isWorking || isComplete || IsChipBinFull) return;
+        if (!hasWheel || isWorking || isComplete || IsChipBinFull || CutterSpeedMmPerMinute <= 0f) return;
         PrototypeOilTank oilTank = FindOilTank();
         if (oilTank == null || !oilTank.HasOil) return;
         if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
@@ -141,6 +171,11 @@ public sealed class PrototypeMachine : MonoBehaviour
         if (!hasWheel || isWorking || isComplete)
         {
             LastStartError = "Неможливо запустити: перевірте стан машини та наявність колеса.";
+            return false;
+        }
+        if (CutterSpeedMmPerMinute <= 0f)
+        {
+            LastStartError = "Швидкість різця дорівнює нулю. Перевірте параметр N у програмі.";
             return false;
         }
         if (IsChipBinFull)
@@ -167,14 +202,17 @@ public sealed class PrototypeMachine : MonoBehaviour
         return true;
     }
 
+    private float cycleStartedAt;
+
     private IEnumerator WorkCycle()
     {
         isWorking = true;
+        cycleStartedAt = Time.time;
         PrototypeChipBin chipBin = FindChipBin();
 
-        const int chipDropIntervals = 20;
-        float interval = WorkDuration / chipDropIntervals;
-        for (int i = 0; i < chipDropIntervals; i++)
+        float cycleDuration = EstimatedCycleSeconds;
+        float interval = cycleDuration / ChipDropIntervals;
+        for (int i = 0; i < ChipDropIntervals; i++)
         {
             yield return new WaitForSeconds(interval);
             if (chipBin != null)
@@ -188,6 +226,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         if (oilTank != null)
             oilTank.ConsumeForWheel();
 
+        lastCycleSeconds = Time.time - cycleStartedAt;
         isWorking = false;
         isComplete = true;
         if (isDefective)
