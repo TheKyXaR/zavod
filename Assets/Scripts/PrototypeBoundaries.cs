@@ -148,32 +148,37 @@ public static class PrototypeBoundaries
 
         root.AddComponent<PrototypeMachine>();
 
-        // Internal wheel spindle: a dark hub and horizontal shaft extending from the back wall
-        // towards the opening. Its axis is Z, matching the wheel's vertical mounting plane.
-        CreateMachineSpindle(root, machineName, doorCenterX, faceDirection);
+        // The spindle and its head are created after the shell, matching the Inspector
+        // dimensions supplied by the user. The south machine mirrors the Z placement.
+        CreateMachineSpindle(root, machineName, faceDirection);
         return root;
     }
 
-    private static void CreateMachineSpindle(
-        GameObject machine, string machineName, float doorCenterX, float faceDirection)
+    private static void CreateMachineSpindle(GameObject machine, string machineName, float faceDirection)
     {
+        // Flat spindle platform: Position X=-2.7, Y=2.717, Z=6.1;
+        // Rotation Z=-180; Scale=(1, 0.1, 1).
         GameObject spindle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         spindle.name = machineName + " Wheel Spindle";
-        spindle.transform.position = machine.transform.TransformPoint(
-            new Vector3(doorCenterX / WallLength, -0.20f / WallHeight, -faceDirection * 0.22f));
-        spindle.transform.rotation = Quaternion.LookRotation(
-            machine.transform.forward * faceDirection, Vector3.up) *
-            Quaternion.Euler(90f, 0f, 0f);
-        spindle.transform.localScale = new Vector3(0.11f, 0.62f, 0.11f);
-        SetRuntimeColor(spindle, new Color(0.16f, 0.18f, 0.21f));
+        spindle.transform.position = new Vector3(
+            machine.transform.position.x - 2.7f,
+            2.717f,
+            machine.transform.position.z + faceDirection * 1.6f);
+        spindle.transform.rotation = Quaternion.Euler(0f, 0f, -180f);
+        spindle.transform.localScale = new Vector3(1f, 0.1f, 1f);
+        SetRuntimeColor(spindle, new Color(0.32f, 0.35f, 0.39f));
 
-        GameObject hub = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        hub.name = machineName + " Spindle Hub";
-        hub.transform.position = machine.transform.TransformPoint(
-            new Vector3(doorCenterX / WallLength, -0.20f / WallHeight, -faceDirection * 0.68f));
-        hub.transform.rotation = spindle.transform.rotation;
-        hub.transform.localScale = new Vector3(0.24f, 0.10f, 0.24f);
-        SetRuntimeColor(hub, new Color(0.32f, 0.35f, 0.39f));
+        // Central spindle head: Position X=-2.7, Y=2.91874, Z=6.1;
+        // Rotation Z=-180; Scale=(0.11, 0.32, 0.11).
+        GameObject head = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        head.name = machineName + " Spindle Head";
+        head.transform.position = new Vector3(
+            machine.transform.position.x - 2.7f,
+            2.91874f,
+            machine.transform.position.z + faceDirection * 1.6f);
+        head.transform.rotation = Quaternion.Euler(0f, 0f, -180f);
+        head.transform.localScale = new Vector3(0.11f, 0.32f, 0.11f);
+        SetRuntimeColor(head, new Color(0.16f, 0.18f, 0.21f));
     }
 
     private static void SetRuntimeColor(GameObject target, Color color)
