@@ -156,12 +156,13 @@ public static class PrototypeBoundaries
 
     private static void CreateMachineSpindle(string machineName, bool mirrorAcrossY)
     {
-        float mirror = mirrorAcrossY ? -1f : 1f;
+        float spindleX = mirrorAcrossY ? -1.24f : -2.7f;
+        float spindleZ = mirrorAcrossY ? -2.7f : 6.1f;
 
-        // Platform: exact Inspector transform for the left machine.
+        // Platform coordinates are world-space. The right machine uses its corrected placement.
         GameObject spindle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         spindle.name = machineName + " Wheel Spindle";
-        spindle.transform.position = new Vector3(-2.7f * mirror, 2.717f, 6.1f * mirror);
+        spindle.transform.position = new Vector3(spindleX, 2.717f, spindleZ);
         spindle.transform.rotation = Quaternion.Euler(0f, 0f, -180f);
         spindle.transform.localScale = new Vector3(1f, 0.1f, 1f);
         SetRuntimeColor(spindle, new Color(0.32f, 0.35f, 0.39f));
@@ -171,7 +172,7 @@ public static class PrototypeBoundaries
         // Spindle head: exact Inspector transform for the left machine.
         GameObject head = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         head.name = machineName + " Spindle Head";
-        head.transform.position = new Vector3(-2.7f * mirror, 2.91874f, 6.1f * mirror);
+        head.transform.position = new Vector3(spindleX, 2.91874f, spindleZ);
         head.transform.rotation = Quaternion.Euler(0f, 0f, -180f);
         head.transform.localScale = new Vector3(0.11f, 0.32f, 0.11f);
         head.transform.SetParent(spindle.transform, true);
@@ -211,17 +212,8 @@ public static class PrototypeBoundaries
         // The frame's outer face is flush with the machine surface.
         // The blue door leaf is recessed 3 cm into the machine, leaving a visible dark reveal.
         const float faceSurface = 0.5f;
-        const float frameDepth = 0.012f;
         const float leafDepth = 0.012f;
         const float recessDepth = 0.03f;
-
-        GameObject frame = CreateBox(doorName + " Frame", Vector3.zero,
-            new Vector3(1.72f, 4.82f, frameDepth), new Color(0.035f, 0.045f, 0.065f));
-        frame.transform.SetParent(machine.transform, false);
-        frame.transform.localPosition = new Vector3(localX / 5f, 0f,
-            faceDirection * (faceSurface - frameDepth * 0.5f));
-        frame.transform.localRotation = Quaternion.identity;
-        frame.transform.localScale = new Vector3(1.72f / 5f, 4.82f / 6f, frameDepth / 2f);
 
         GameObject leaf = CreateBox(doorName, Vector3.zero,
             new Vector3(1.56f, 4.66f, leafDepth), new Color(0.10f, 0.29f, 0.72f));
