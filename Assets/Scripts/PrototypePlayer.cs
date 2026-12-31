@@ -111,6 +111,8 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         if (heldWheel != null)
             UpdateHeldWheelFlip();
+        if (heldToolVisual != null)
+            heldToolVisual.SetActive(heldWheel == null);
 
         HandleHotbarSelection();
         Look();
@@ -361,7 +363,9 @@ public sealed class PrototypePlayer : MonoBehaviour
         machineStartHoldTime += Time.deltaTime;
         if (machineStartHoldTime >= MachineStartHoldDuration)
         {
-            heldStartButton.Machine.StartLoadedWork();
+            bool started = heldStartButton.Machine.StartLoadedWork();
+            if (!started && !string.IsNullOrEmpty(heldStartButton.Machine.LastStartError))
+                ShowInteractionMessage(heldStartButton.Machine.LastStartError);
             heldStartButton = null;
             machineStartHoldTime = 0f;
         }
@@ -615,6 +619,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             Quaternion.Euler(0f, 0f, 90f));
 
         heldWheel = wheelObject;
+        if (heldToolVisual != null) heldToolVisual.SetActive(false);
         heldWheelProcessed = processed;
         heldWheelDefective = defective;
         heldWheelMachineAttempts = attempts;
@@ -690,6 +695,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             Quaternion.Euler(0f, 0f, 90f));
 
         heldWheel = wheelObject;
+        if (heldToolVisual != null) heldToolVisual.SetActive(false);
         heldWheelProcessed = false;
         heldWheelMachineAttempts = attempts;
         heldWheelType = wheelType;
