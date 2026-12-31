@@ -7,6 +7,7 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     private PrototypeMachineDoor machineDoor;
     private bool hasWheel, isWorking, isComplete, isDefective, wheelWasAlreadyDefective;
+    public string LastStartError { get; private set; } = "";
     private int machineAttempts;
     private string wheelType = "212", configuredWheelType = "212";
     private string kokile = "К1", configuredKokile = "К1";
@@ -102,6 +103,8 @@ public sealed class PrototypeMachine : MonoBehaviour
     public void BeginStartHold()
     {
         if (!hasWheel || isWorking || isComplete || IsChipBinFull) return;
+        PrototypeOilTank oilTank = FindOilTank();
+        if (oilTank == null || !oilTank.HasOil) return;
         if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
         if (machineDoor != null) machineDoor.Close(3f);
     }
@@ -115,17 +118,22 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     public bool StartLoadedWork()
     {
-        if (!hasWheel || isWorking || isComplete || IsChipBinFull)
+        LastStartError = "";
+        if (!hasWheel || isWorking || isComplete)
         {
-            if (IsChipBinFull)
-                Debug.LogWarning("Zavod: machine cannot start because its metal chip bin is full. Empty the bin first.");
+            LastStartError = "Неможливо запустити: перевірте стан машини та наявність колеса.";
+            return false;
+        }
+        if (IsChipBinFull)
+        {
+            LastStartError = "Контейнер зі стружкою заповнений. Очистіть його лопатою.";
             return false;
         }
 
         PrototypeOilTank oilTank = FindOilTank();
         if (oilTank == null || !oilTank.HasOil)
         {
-            Debug.LogWarning("Zavod: machine cannot start because its oil tank is empty. Refill it with the oil funnel.");
+            LastStartError = "Недостатньо масла. Виберіть лійку у слоті 2 та заправте бачок.";
             return false;
         }
         if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
