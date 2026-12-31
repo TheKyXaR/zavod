@@ -40,7 +40,6 @@ public static class PrototypeDirector
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         }
 
-        AddBlackGlasses(director.transform);
     }
 
     private static Transform FindDeep(Transform root, string targetName)
