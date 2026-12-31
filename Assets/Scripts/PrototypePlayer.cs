@@ -277,6 +277,29 @@ public sealed class PrototypePlayer : MonoBehaviour
             PrototypeMachineSpindle completedSpindleTarget =
                 hit.collider.GetComponentInParent<PrototypeMachineSpindle>();
             if (completedSpindleTarget != null && completedSpindleTarget.Machine != null &&
+                completedSpindleTarget.Machine.HasWheel &&
+                !completedSpindleTarget.Machine.IsWorking &&
+                !completedSpindleTarget.Machine.IsComplete &&
+                completedSpindleTarget.Machine.IsDoorOpen)
+            {
+                PrototypeMachine loadedMachine = completedSpindleTarget.Machine;
+                if (loadedMachine.TakeLoadedWheel(out int attempts, out string loadedType,
+                    out string loadedKokile, out bool loadedDefective, out bool loadedProcessed))
+                {
+                    heldWheel = loadedMachine.DetachMountedWheelVisual();
+                    if (heldWheel != null)
+                    {
+                        heldWheel.transform.SetParent(null, true);
+                        heldWheelProcessed = loadedProcessed;
+                        heldWheelDefective = loadedDefective;
+                        heldWheelMachineAttempts = attempts;
+                        heldWheelType = loadedType;
+                        heldWheelKokile = loadedKokile;
+                        Debug.Log("Zavod: wheel removed from machine before starting.");
+                    }
+                }
+            }
+            else if (completedSpindleTarget != null && completedSpindleTarget.Machine != null &&
                 completedSpindleTarget.Machine.IsComplete)
             {
                 PrototypeMachine completedMachine = completedSpindleTarget.Machine;
@@ -330,7 +353,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             PrototypeMachine targetMachine = spindleTarget.Machine;
             heldWheelMachineAttempts++;
             bool loaded = targetMachine.LoadWheel(
-                heldWheelMachineAttempts, heldWheelType, heldWheelKokile, heldWheelDefective);
+                heldWheelMachineAttempts, heldWheelType, heldWheelKokile, heldWheelDefective, heldWheelProcessed);
             if (!loaded) return;
 
             GameObject mountedVisual = heldWheel;
