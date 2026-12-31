@@ -27,6 +27,12 @@ public sealed class PrototypeForkliftService : MonoBehaviour
     private Vector3 forkBaseLocalPosition;
     private bool hasForkBasePosition;
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void SpawnParkedForkliftAtSceneStart()
+    {
+        GetOrCreate();
+    }
+
     public static PrototypeForkliftService GetOrCreate()
     {
         if (instance != null) return instance;
