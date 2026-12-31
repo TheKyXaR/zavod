@@ -8,7 +8,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     private static readonly Color WorkingColor = new Color(0.1f, 0.75f, 0.25f, 1f);
     private static readonly Color CompleteColor = new Color(0.2f, 1f, 0.2f, 1f);
     private static readonly Color DefectColor = new Color(0.9f, 0.05f, 0.05f, 1f);
-    private const float WorkDuration = 3f;
+    private const float WorkDuration = 20f;
 
     private Renderer[] machineRenderers;
     private PrototypeMachineDoor machineDoor;
@@ -66,6 +66,20 @@ public sealed class PrototypeMachine : MonoBehaviour
         mountedWheelVisual = visual;
     }
 
+    public void BeginStartHold()
+    {
+        if (!hasWheel || isWorking || isComplete) return;
+        if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
+        if (machineDoor != null) machineDoor.Close(3f);
+    }
+
+    public void CancelStartHold()
+    {
+        if (isWorking || isComplete) return;
+        if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
+        if (machineDoor != null) machineDoor.Open();
+    }
+
     public bool StartLoadedWork()
     {
         if (!hasWheel || isWorking || isComplete) return false;
@@ -84,7 +98,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     {
         isWorking = true;
         ApplyColor(WorkingColor);
-        if (machineDoor != null) machineDoor.Close(WorkDuration);
+        // The door has already closed during the 3-second start-button hold.
         yield return new WaitForSeconds(WorkDuration);
 
         if (machineDoor != null)
