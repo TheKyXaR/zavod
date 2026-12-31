@@ -11,7 +11,6 @@ public sealed class PrototypePlayer : MonoBehaviour
     private Transform playerCharacter;
     private Transform playerHeadParts;
     private Animator playerAnimator;
-    private bool isJumping;
     private int cameraMode;
     private float pitch;
     private float verticalVelocity;
@@ -39,7 +38,6 @@ public sealed class PrototypePlayer : MonoBehaviour
 
     private const float WalkSpeed = 5f;
     private const float RunSpeed = 8f;
-    private const float JumpHeight = 1.2f;
     private const float Gravity = -20f;
     private const float MouseSensitivity = 2f;
     private const float WheelThickness = 0.22f;
@@ -126,7 +124,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (renderer != null)
             renderer.enabled = false;
 
-        Debug.Log("Zavod prototype player created. Controls: WASD, mouse, Shift, Space, Escape.");
+        Debug.Log("Zavod prototype player created. Controls: WASD, mouse, Shift, Escape.");
     }
 
     private static Transform FindDeep(Transform root, string targetName)
@@ -350,7 +348,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             return;
 
         const float panelWidth = 440f;
-        const float panelHeight = 190f;
+        const float panelHeight = 260f;
         Rect panel = new Rect(
             (Screen.width - panelWidth) * 0.5f,
             (Screen.height - panelHeight) * 0.5f,
@@ -371,7 +369,13 @@ public sealed class PrototypePlayer : MonoBehaviour
         GUI.Label(new Rect(panel.x + 24f, panel.y + 112f, panelWidth - 48f, 24f),
             "Жовтий результат: " + (100 - Mathf.RoundToInt(greenChance)) + "%");
 
-        if (GUI.Button(new Rect(panel.x + 145f, panel.y + 145f, 150f, 30f), "Продовжити"))
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 148f, panelWidth - 48f, 24f),
+            "Вироблено коліс: " + PrototypeProductionStats.ProducedWheels);
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 176f, panelWidth - 48f, 24f),
+            "Середня продуктивність: " +
+            PrototypeProductionStats.AverageWheelsPerMinute.ToString("F1") + " коліс/хв");
+
+        if (GUI.Button(new Rect(panel.x + 145f, panel.y + 215f, 150f, 30f), "Продовжити"))
             SetPaused(false);
     }
 
@@ -969,10 +973,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     {
         bool grounded = controller.isGrounded;
         if (grounded && verticalVelocity < 0f)
-        {
             verticalVelocity = -2f;
-            isJumping = false;
-        }
 
         float horizontal = Input.GetAxisRaw("Horizontal");
         float vertical = Input.GetAxisRaw("Vertical");
@@ -983,27 +984,13 @@ public sealed class PrototypePlayer : MonoBehaviour
         float speed = isRunning ? RunSpeed : WalkSpeed;
         Vector3 velocity = direction * speed;
 
-        if (grounded && Input.GetKeyDown(KeyCode.Space))
-        {
-            isJumping = true;
-            verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
-
-            if (playerAnimator != null)
-            {
-                // Leave locomotion states immediately so Jump can play while WASD is held.
-                playerAnimator.SetBool("Walking", false);
-                playerAnimator.SetBool("Running", false);
-                playerAnimator.ResetTrigger("Jump");
-                playerAnimator.CrossFadeInFixedTime("Base Layer.Jump", 0.05f, 0);
-            }
-        }
-
-        if (playerAnimator != null && !isJumping)
+        if (playerAnimator != null)
         {
             playerAnimator.SetBool("Walking", isMoving && !isRunning);
             playerAnimator.SetBool("Running", isRunning);
         }
 
+        // Jumping is intentionally disabled; gravity remains for grounded movement.
         verticalVelocity += Gravity * Time.deltaTime;
         velocity.y = verticalVelocity;
 
