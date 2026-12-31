@@ -44,7 +44,19 @@ public static class WheelTypeUtility
         model = id ?? "";
         if (string.IsNullOrEmpty(id)) return false;
         int separator = id.IndexOf('|');
-        if (separator < 0) return IsLegacyModel(id);
+        if (separator < 0)
+        {
+            for (int i = 0; i < Vendors.Length; i++)
+            {
+                if (IsValidModel(Vendors[i], id))
+                {
+                    vendor = Vendors[i];
+                    model = id;
+                    return true;
+                }
+            }
+            return false;
+        }
         vendor = id.Substring(0, separator);
         model = id.Substring(separator + 1);
         return IsValidVendor(vendor) && IsValidModel(vendor, model);
