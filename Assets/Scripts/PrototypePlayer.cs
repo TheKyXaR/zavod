@@ -267,7 +267,6 @@ public sealed class PrototypePlayer : MonoBehaviour
                 new Vector3(0.2f, 0.08f, 0.2f), new Color(0.72f, 0.74f, 0.77f),
                 Quaternion.identity);
         }
-        }
     }
 
     private static void CreateToolPart(Transform parent, PrimitiveType type, string partName,
