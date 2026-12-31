@@ -174,6 +174,9 @@ public static class PrototypeBoundaries
         head.transform.position = new Vector3(-2.7f * mirror, 2.91874f, 6.1f * mirror);
         head.transform.rotation = Quaternion.Euler(0f, 0f, -180f);
         head.transform.localScale = new Vector3(0.11f, 0.32f, 0.11f);
+        head.transform.SetParent(spindle.transform, true);
+        head.AddComponent<PrototypeMachineSpindle>().Initialize(
+            GameObject.Find(machineName).GetComponent<PrototypeMachine>());
         SetRuntimeColor(head, new Color(0.16f, 0.18f, 0.21f));
     }
 
