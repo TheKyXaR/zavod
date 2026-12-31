@@ -439,9 +439,9 @@ public sealed class PrototypePlayer : MonoBehaviour
             WheelTypeUtility.IsValid(wheelType) ? wheelType : "212",
             new Vector3(0f, -0.116f, 0f),
             new Vector3(90f, 0f, 0f),
-            72,
+            60,
             Color.white,
-            0.55f);
+            0.28f);
 
         heldWheel = wheelRoot;
         heldWheelProcessed = processed;
