@@ -205,9 +205,9 @@ public sealed class PrototypePlayer : MonoBehaviour
         else if (selectedHotbarSlot == 2)
         {
             CreateToolPart(heldToolVisual.transform, PrimitiveType.Cylinder,
-                "Oil Funnel Stem", new Vector3(0f, 0f, 0.08f),
+                "Oil Funnel Stem", new Vector3(0f, 0.188f, 0.195f),
                 new Vector3(0.055f, 0.2f, 0.055f), new Color(0.72f, 0.74f, 0.77f),
-                Quaternion.Euler(90f, 0f, 0f));
+                Quaternion.Euler(40f, 0f, 0f));
             CreateToolPart(heldToolVisual.transform, PrimitiveType.Cylinder,
                 "Oil Funnel Bowl", new Vector3(0f, 0.12f, 0.08f),
                 new Vector3(0.2f, 0.08f, 0.2f), new Color(0.72f, 0.74f, 0.77f),
@@ -216,7 +216,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         else
         {
             CreateToolPart(heldToolVisual.transform, PrimitiveType.Cube,
-                "Shovel Blade", new Vector3(0f, -0.12f, 0.13f),
+                "Shovel Blade", new Vector3(0f, 0.044f, 0.31f),
                 new Vector3(0.2f, 0.035f, 0.22f), new Color(0.55f, 0.58f, 0.62f),
                 Quaternion.identity);
             CreateToolPart(heldToolVisual.transform, PrimitiveType.Cylinder,
