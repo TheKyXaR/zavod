@@ -450,7 +450,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             new Vector3(90f, 0f, 0f),
             100,
             Color.white,
-            0.1f);
+            1.0f);
 
         heldWheel = wheelRoot;
         heldWheelProcessed = processed;
