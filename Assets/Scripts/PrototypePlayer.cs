@@ -88,6 +88,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         cameraObject.AddComponent<Camera>();
         cameraObject.AddComponent<AudioListener>();
         movement.playerCamera = cameraObject.transform;
+        movement.pitch = 13.6f;
 
         GameObject characterPrefab = Resources.Load<GameObject>("Characters/PlayerCharacter");
         if (characterPrefab != null)
