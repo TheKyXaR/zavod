@@ -105,7 +105,21 @@ public sealed class PrototypeMachine : MonoBehaviour
     {
         isWorking = true;
         // The door has already closed during the 3-second start-button hold.
-        yield return new WaitForSeconds(WorkDuration);
+        // A small amount of metal swarf is added to this machine's bin throughout the cycle.
+        string binName = gameObject.name == "Boundary North"
+            ? "North Machine Chip Bin"
+            : "South Machine Chip Bin";
+        GameObject binObject = GameObject.Find(binName);
+        PrototypeChipBin chipBin = binObject != null ? binObject.GetComponent<PrototypeChipBin>() : null;
+
+        const int chipDropIntervals = 20;
+        float interval = WorkDuration / chipDropIntervals;
+        for (int i = 0; i < chipDropIntervals; i++)
+        {
+            yield return new WaitForSeconds(interval);
+            if (chipBin != null)
+                chipBin.AddChips(Random.Range(2, 5));
+        }
 
         if (machineDoor != null)
             yield return machineDoor.OpenAndWait();
