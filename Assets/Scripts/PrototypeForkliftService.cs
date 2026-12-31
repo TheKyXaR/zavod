@@ -10,7 +10,7 @@ public sealed class PrototypeForkliftService : MonoBehaviour
     private readonly Queue<PrototypeChipBin> queue = new Queue<PrototypeChipBin>();
 
     private const float DispatchDelay = 30f;
-    private const float DriveSpeed = 3.2f;
+    private const float DriveSpeed = 22.4f;
     private const float TurnSpeed = 4f;
     private const float ServiceDistance = 18f;
     private const float ArrivalDistance = 0.8f;
