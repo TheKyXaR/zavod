@@ -293,7 +293,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         }
 
         if (looseWheel != null && hit.normal.y > 0.35f &&
-            (!heldWheelDefective || looseWheel.IsDefective))
+            heldWheelDefective == looseWheel.IsDefective)
         {
             PlaceWheelOnWheel(hit, looseWheel);
             return;
