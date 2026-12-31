@@ -2,19 +2,21 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// CNC machine with a configurable accepted wheel type.
-/// A mismatched wheel or a wheel reaching its fourth CNC attempt becomes defective.
+/// CNC machine: blue = empty, cyan = loaded, green = processing,
+/// blinking green = completed, red = defective.
 /// </summary>
 [RequireComponent(typeof(Renderer))]
 public sealed class PrototypeMachine : MonoBehaviour
 {
-    private static readonly Color ReadyColor = new Color(0.12f, 0.35f, 0.9f, 1f);
-    private static readonly Color WorkingColor = new Color(0.35f, 0.82f, 1f, 1f);
-    private static readonly Color CompleteColor = new Color(0.2f, 0.8f, 0.25f, 1f);
+    private static readonly Color EmptyColor = new Color(0.12f, 0.35f, 0.9f, 1f);
+    private static readonly Color LoadedColor = new Color(0.25f, 0.8f, 1f, 1f);
+    private static readonly Color WorkingColor = new Color(0.1f, 0.75f, 0.25f, 1f);
+    private static readonly Color CompleteColor = new Color(0.2f, 1f, 0.2f, 1f);
     private static readonly Color DefectColor = new Color(0.9f, 0.05f, 0.05f, 1f);
     private const float WorkDuration = 3f;
 
     private Renderer machineRenderer;
+    private bool hasWheel;
     private bool isWorking;
     private bool isComplete;
     private bool isDefective;
@@ -23,7 +25,9 @@ public sealed class PrototypeMachine : MonoBehaviour
     private string configuredWheelType = "212";
     private string kokile = "К1";
     private string configuredKokile = "К1";
+    private Coroutine blinkRoutine;
 
+    public bool HasWheel => hasWheel;
     public bool IsWorking => isWorking;
     public bool IsComplete => isComplete;
     public bool IsDefective => isDefective;
@@ -32,36 +36,29 @@ public sealed class PrototypeMachine : MonoBehaviour
     public string ConfiguredWheelType => configuredWheelType;
     public string Kokile => kokile;
     public string ConfiguredKokile => configuredKokile;
-    public bool CanAcceptWheel => !isWorking && !isComplete;
+    public bool CanAcceptWheel => !hasWheel && !isWorking && !isComplete;
 
     private void Awake()
     {
         machineRenderer = GetComponent<Renderer>();
-        ApplyColor(ReadyColor);
+        ApplyColor(EmptyColor);
     }
 
     public void SetConfiguredWheelType(string type)
     {
-        if (!CanAcceptWheel || !WheelTypeUtility.IsValid(type))
-            return;
-
+        if (hasWheel || isWorking || isComplete || !WheelTypeUtility.IsValid(type)) return;
         configuredWheelType = type;
-        Debug.Log("Zavod: machine " + gameObject.name + " configured for wheel type " + configuredWheelType + ".");
     }
 
     public void SetConfiguredKokile(string value)
     {
-        if (!CanAcceptWheel || !WheelTypeUtility.IsValidKokile(value))
-            return;
-
+        if (hasWheel || isWorking || isComplete || !WheelTypeUtility.IsValidKokile(value)) return;
         configuredKokile = value;
-        Debug.Log("Zavod: machine " + gameObject.name + " configured for kokile " + configuredKokile + ".");
     }
 
-    public void StartWork(int attempts, string incomingWheelType, string incomingKokile, bool alreadyDefective)
+    public bool LoadWheel(int attempts, string incomingWheelType, string incomingKokile, bool alreadyDefective)
     {
-        if (!CanAcceptWheel)
-            return;
+        if (!CanAcceptWheel) return false;
 
         machineAttempts = Mathf.Max(0, attempts);
         wheelType = WheelTypeUtility.IsValid(incomingWheelType) ? incomingWheelType : "212";
@@ -69,13 +66,20 @@ public sealed class PrototypeMachine : MonoBehaviour
         bool wrongType = wheelType != configuredWheelType;
         bool wrongKokile = kokile != configuredKokile;
         isDefective = alreadyDefective || machineAttempts >= 4 || wrongType || wrongKokile;
+        hasWheel = true;
+        ApplyColor(LoadedColor);
 
         if (wrongType || wrongKokile)
-            Debug.LogWarning("Zavod: mismatch. Machine expects wheel type " + configuredWheelType +
-                " and kokile " + configuredKokile + ", received " + wheelType + " and " + kokile +
-                ". Wheel marked defective.");
+            Debug.LogWarning("Zavod: mismatch. Expected " + configuredWheelType + " / " +
+                configuredKokile + ", received " + wheelType + " / " + kokile + ".");
+        return true;
+    }
 
+    public bool StartLoadedWork()
+    {
+        if (!hasWheel || isWorking || isComplete) return false;
         StartCoroutine(WorkCycle());
+        return true;
     }
 
     private IEnumerator WorkCycle()
@@ -93,30 +97,41 @@ public sealed class PrototypeMachine : MonoBehaviour
         }
         else
         {
+            blinkRoutine = StartCoroutine(BlinkComplete());
+            Debug.Log("Zavod: wheel " + wheelType + " processing completed.");
+        }
+    }
+
+    private IEnumerator BlinkComplete()
+    {
+        while (isComplete && !isDefective)
+        {
             ApplyColor(CompleteColor);
-            Debug.Log("Zavod: wheel " + wheelType + " machine cycle completed after 3 seconds.");
+            yield return new WaitForSeconds(0.45f);
+            ApplyColor(EmptyColor);
+            yield return new WaitForSeconds(0.45f);
         }
     }
 
     public void TakeProcessedWheel()
     {
-        if (!isComplete)
-            return;
-
+        if (!isComplete) return;
+        if (blinkRoutine != null) StopCoroutine(blinkRoutine);
+        blinkRoutine = null;
+        hasWheel = false;
         isComplete = false;
         isWorking = false;
-        ApplyColor(ReadyColor);
-        Debug.Log("Zavod: wheel removed. Machine is ready again.");
+        isDefective = false;
+        machineAttempts = 0;
+        wheelType = "212";
+        kokile = "К1";
+        ApplyColor(EmptyColor);
     }
 
     private void ApplyColor(Color color)
     {
-        if (machineRenderer == null)
-            machineRenderer = GetComponent<Renderer>();
-
-        if (machineRenderer == null)
-            return;
-
+        if (machineRenderer == null) machineRenderer = GetComponent<Renderer>();
+        if (machineRenderer == null) return;
         Material material = machineRenderer.material;
         material.color = color;
         if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
