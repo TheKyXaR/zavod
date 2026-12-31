@@ -69,6 +69,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     public bool StartLoadedWork()
     {
         if (!hasWheel || isWorking || isComplete) return false;
+        if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
         bool wrongType = wheelType != configuredWheelType;
         bool wrongKokile = kokile != configuredKokile;
         isDefective = wheelWasAlreadyDefective || machineAttempts >= 4 || wrongType || wrongKokile;
