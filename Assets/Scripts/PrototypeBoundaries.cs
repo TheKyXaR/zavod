@@ -65,6 +65,10 @@ public static class PrototypeBoundaries
         CreateMachineStartButton(south, "South Machine Start Button",
             new Vector3(-0.15f, -0.3667f, 0.75f));
 
+        // Large access doors on the aisle-facing sides of both CNC machines.
+        CreateMachineDoor(north, "North Machine Access Door", -1f, -0.7f);
+        CreateMachineDoor(south, "South Machine Access Door", 1f, -0.7f);
+
         // Add one small vertical yellow note plate to the north machine.
         GameObject notePlate = CreateBox("Yellow Machine Note Plate",
             north.transform.position,
@@ -80,6 +84,33 @@ public static class PrototypeBoundaries
         CreateDefectScrapPlate(bounds);
     }
 
+
+    private static void CreateMachineDoor(GameObject machine, string doorName, float faceDirection, float localX)
+    {
+        // The door is a separate, slightly proud panel on the machine's inner face.
+        // Machine world dimensions are 5 x 6 x 2, so child transforms are compensated.
+        GameObject frame = CreateBox(doorName + " Frame", Vector3.zero,
+            new Vector3(1.72f, 4.82f, 0.14f), new Color(0.055f, 0.075f, 0.11f));
+        frame.transform.SetParent(machine.transform, false);
+        frame.transform.localPosition = new Vector3(localX / 5f, 0f, faceDirection * 0.535f);
+        frame.transform.localRotation = Quaternion.identity;
+        frame.transform.localScale = new Vector3(1.72f / 5f, 4.82f / 6f, 0.14f / 2f);
+
+        GameObject leaf = CreateBox(doorName, Vector3.zero,
+            new Vector3(1.56f, 4.66f, 0.08f), new Color(0.10f, 0.29f, 0.72f));
+        leaf.transform.SetParent(machine.transform, false);
+        leaf.transform.localPosition = new Vector3(localX / 5f, 0f, faceDirection * 0.575f);
+        leaf.transform.localRotation = Quaternion.identity;
+        leaf.transform.localScale = new Vector3(1.56f / 5f, 4.66f / 6f, 0.08f / 2f);
+
+        // Slim vertical pull handle on the outer edge of the door.
+        GameObject handle = CreateBox(doorName + " Handle", Vector3.zero,
+            new Vector3(0.055f, 0.42f, 0.07f), new Color(0.12f, 0.13f, 0.15f));
+        handle.transform.SetParent(machine.transform, false);
+        handle.transform.localPosition = new Vector3((localX + 0.64f) / 5f, 0.02f, faceDirection * 0.598f);
+        handle.transform.localRotation = Quaternion.identity;
+        handle.transform.localScale = new Vector3(0.055f / 5f, 0.42f / 6f, 0.07f / 2f);
+    }
 
     private static void CreateMachineStartButton(GameObject machine, string buttonName, Vector3 localPosition)
     {
