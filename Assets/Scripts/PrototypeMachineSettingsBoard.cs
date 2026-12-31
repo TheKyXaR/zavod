@@ -43,14 +43,14 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
 
         EnsureStyles();
         float width = Mathf.Min(520f, Screen.width - 32f);
-        float height = 330f;
+        float height = 390f;
         Rect panel = new Rect((Screen.width - width) * 0.5f,
             (Screen.height - height) * 0.5f, width, height);
 
         GUI.Box(panel, GUIContent.none);
         GUI.Label(new Rect(panel.x + 24f, panel.y + 18f, width - 48f, 38f),
             "НАЛАШТУВАННЯ ЧПУ", titleStyle);
-        GUI.Label(new Rect(panel.x + 24f, panel.y + 66f, width - 48f, 28f),
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 60f, width - 48f, 24f),
             "Дозволений тип колеса: " + machine.ConfiguredWheelType, bodyStyle);
 
         string[] types = WheelTypeUtility.GetAllTypes();
@@ -61,9 +61,9 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
             int row = i / 3;
             Rect buttonRect = new Rect(
                 panel.x + 24f + column * (buttonWidth + 8f),
-                panel.y + 112f + row * 54f,
+                panel.y + 88f + row * 42f,
                 buttonWidth,
-                42f);
+                34f);
 
             string caption = types[i] == machine.ConfiguredWheelType
                 ? types[i] + "  ✓"
@@ -73,10 +73,31 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
                 machine.SetConfiguredWheelType(types[i]);
         }
 
-        GUI.Label(new Rect(panel.x + 24f, panel.y + 232f, width - 48f, 30f),
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 180f, width - 48f, 24f),
+            "Дозволене кокіле: " + machine.ConfiguredKokile, bodyStyle);
+
+        string[] kokileTypes = WheelTypeUtility.GetAllKokileTypes();
+        float kokileButtonWidth = (width - 64f) / 4f;
+        for (int i = 0; i < kokileTypes.Length; i++)
+        {
+            Rect buttonRect = new Rect(
+                panel.x + 24f + i * (kokileButtonWidth + 8f),
+                panel.y + 210f,
+                kokileButtonWidth,
+                36f);
+
+            string caption = kokileTypes[i] == machine.ConfiguredKokile
+                ? kokileTypes[i] + "  ✓"
+                : kokileTypes[i];
+
+            if (GUI.Button(buttonRect, caption, buttonStyle))
+                machine.SetConfiguredKokile(kokileTypes[i]);
+        }
+
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 260f, width - 48f, 42f),
             machine.IsWorking ? "Машина зараз працює." :
             machine.IsComplete ? "Спочатку заберіть колесо з машини." :
-            "Колесо іншого типу автоматично стане браком.", bodyStyle);
+            "Невідповідний тип колеса або кокіле автоматично дає брак.", bodyStyle);
 
         if (GUI.Button(new Rect(panel.x + width - 144f, panel.y + height - 52f, 120f, 32f),
             "Закрити", buttonStyle))
