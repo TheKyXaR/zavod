@@ -10,6 +10,8 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
     private static GUIStyle titleStyle;
     private static GUIStyle buttonStyle;
     private static GUIStyle bodyStyle;
+    private int selectedVendorIndex;
+    private int selectedModelIndex;
     private PrototypeMachine machine;
 
     public static bool IsWindowOpen => windowOpen;
@@ -49,7 +51,7 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
 
         EnsureStyles();
         float width = Mathf.Min(520f, Screen.width - 32f);
-        float height = 390f;
+        float height = 430f;
         Rect panel = new Rect((Screen.width - width) * 0.5f,
             (Screen.height - height) * 0.5f, width, height);
 
@@ -61,30 +63,34 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
 
         GUI.Label(new Rect(panel.x + 24f, panel.y + 18f, width - 48f, 38f),
             "НАЛАШТУВАННЯ ЧПУ", titleStyle);
-        GUI.Label(new Rect(panel.x + 24f, panel.y + 60f, width - 48f, 24f),
-            "Дозволений тип колеса: " + machine.ConfiguredWheelType, bodyStyle);
-
-        string[] types = WheelTypeUtility.GetAllTypes();
-        float buttonWidth = (width - 64f) / 3f;
-        for (int i = 0; i < types.Length; i++)
+        string[] vendors = WheelTypeUtility.GetAllVendors();
+        selectedVendorIndex = System.Array.IndexOf(vendors, machine.ConfiguredVendor);
+        if (selectedVendorIndex < 0) selectedVendorIndex = 0;
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 60f, 130f, 26f), "Вендор:", bodyStyle);
+        int newVendorIndex = GUI.SelectionGrid(
+            new Rect(panel.x + 24f, panel.y + 86f, width - 48f, 54f),
+            selectedVendorIndex, vendors, 3, buttonStyle);
+        if (newVendorIndex != selectedVendorIndex)
         {
-            int column = i % 3;
-            int row = i / 3;
-            Rect buttonRect = new Rect(
-                panel.x + 24f + column * (buttonWidth + 8f),
-                panel.y + 88f + row * 42f,
-                buttonWidth,
-                34f);
-
-            string caption = types[i] == machine.ConfiguredWheelType
-                ? types[i] + "  ✓"
-                : types[i];
-
-            if (GUI.Button(buttonRect, caption, buttonStyle))
-                machine.SetConfiguredWheelType(types[i]);
+            selectedVendorIndex = newVendorIndex;
+            machine.SetConfiguredVendor(vendors[selectedVendorIndex]);
+            selectedModelIndex = 0;
         }
 
-        GUI.Label(new Rect(panel.x + 24f, panel.y + 180f, width - 48f, 24f),
+        string[] models = WheelTypeUtility.GetModels(machine.ConfiguredVendor);
+        selectedModelIndex = System.Array.IndexOf(models, machine.ConfiguredModel);
+        if (selectedModelIndex < 0) selectedModelIndex = 0;
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 148f, 130f, 24f), "Модель:", bodyStyle);
+        int newModelIndex = GUI.SelectionGrid(
+            new Rect(panel.x + 24f, panel.y + 174f, width - 48f, 54f),
+            selectedModelIndex, models, Mathf.Min(6, Mathf.Max(1, models.Length)), buttonStyle);
+        if (newModelIndex != selectedModelIndex)
+        {
+            selectedModelIndex = newModelIndex;
+            machine.SetConfiguredModel(models[selectedModelIndex]);
+        }
+
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 238f, width - 48f, 24f),
             "Дозволене кокіле: " + machine.ConfiguredKokile, bodyStyle);
 
         string[] kokileTypes = WheelTypeUtility.GetAllKokileTypes();
@@ -93,7 +99,7 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
         {
             Rect buttonRect = new Rect(
                 panel.x + 24f + i * (kokileButtonWidth + 8f),
-                panel.y + 210f,
+                panel.y + 268f,
                 kokileButtonWidth,
                 36f);
 
@@ -118,8 +124,8 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
             : machine.IsWorking ? "Машина зараз працює." :
             machine.IsComplete ? "Спочатку заберіть колесо з машини." :
             machine.HasWheel ? "Налаштування можна змінити до запуску машини." :
-            "Невідповідний тип колеса або кокіле автоматично дає брак.";
-        GUI.Label(new Rect(panel.x + 24f, panel.y + 260f, width - 48f, 58f),
+            "Невідповідний вендор, модель або кокіле автоматично дає брак.";
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 318f, width - 48f, 58f),
             status, bodyStyle);
 
         if (GUI.Button(new Rect(panel.x + width - 144f, panel.y + height - 52f, 120f, 32f),
