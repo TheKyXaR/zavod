@@ -45,10 +45,12 @@ public static class PrototypeBoundaries
         if (south.GetComponent<PrototypeMachine>() == null)
             south.AddComponent<PrototypeMachine>();
 
+        // Put both consoles at the left end of each machine, facing the roller/work area.
+        // The opposite yaw signs mirror the 25-degree angle for the two machine faces.
         CreateAngledSettingsHousing(north, "North Machine Settings Housing",
-            "North Machine Settings Plate", new Vector3(-0.62f, 0f, -0.5f), 155f);
+            "North Machine Settings Plate", new Vector3(-0.48f, 0f, -0.5f), -155f);
         CreateAngledSettingsHousing(south, "South Machine Settings Housing",
-            "South Machine Settings Plate", new Vector3(-0.62f, 0f, 0.5f), 25f);
+            "South Machine Settings Plate", new Vector3(-0.48f, 0f, 0.5f), -25f);
 
         CreateMachineStartButton(north, "North Machine Start Button",
             new Vector3(0.15f, -0.3667f, -0.75f));
