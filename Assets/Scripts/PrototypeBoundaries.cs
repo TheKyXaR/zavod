@@ -72,7 +72,10 @@ public static class PrototypeBoundaries
             new Vector3(0.3f, 1.6f, 0.3f), new Color(0.12f, 0.35f, 0.9f));
         button.transform.SetParent(machine.transform, false);
         // Place the tall blue button housing just outside the machine's left side.
-        button.transform.localPosition = new Vector3(-2.7f, -0.7f, 0f);
+        // Machine roots are scaled (5, 6, 2), so use compensated local values
+        // to keep the button at exactly 0.3 x 1.6 x 0.3 metres in world space.
+        button.transform.localScale = new Vector3(0.06f, 1.6f / 6f, 0.15f);
+        button.transform.localPosition = new Vector3(-0.56f, -0.3667f, 0f);
         button.transform.localRotation = Quaternion.identity;
         if (button.GetComponent<PrototypeMachineStartButton>() == null)
             button.AddComponent<PrototypeMachineStartButton>();
