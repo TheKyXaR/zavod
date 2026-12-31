@@ -84,6 +84,32 @@ public sealed class PrototypePlayer : MonoBehaviour
         cameraObject.AddComponent<AudioListener>();
         movement.playerCamera = cameraObject.transform;
 
+        GameObject characterPrefab = Resources.Load<GameObject>("Characters/PlayerCharacter");
+        if (characterPrefab != null)
+        {
+            GameObject character = Instantiate(characterPrefab, player.transform);
+            character.name = "Player Character 08";
+            character.transform.localPosition = new Vector3(0f, -1f, 0f);
+            character.transform.localRotation = Quaternion.identity;
+            character.transform.localScale = Vector3.one;
+
+            // Keep the first-person view clear while retaining the visible body.
+            Transform headParts = character.transform.Find("Character 08 Head Parts");
+            if (headParts != null)
+                headParts.gameObject.SetActive(false);
+
+            Animator characterAnimator = character.GetComponent<Animator>();
+            if (characterAnimator != null)
+            {
+                characterAnimator.applyRootMotion = false;
+                characterAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
+        }
+        else
+        {
+            Debug.LogError("Zavod: PlayerCharacter prefab was not found in Resources/Characters.");
+        }
+
         Renderer renderer = player.GetComponent<Renderer>();
         if (renderer != null)
             renderer.enabled = false;
