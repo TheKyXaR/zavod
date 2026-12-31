@@ -105,8 +105,16 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
                 machine.SetConfiguredKokile(kokileTypes[i]);
         }
 
+        PrototypeOilTank oilTank = machine.GetComponent<PrototypeMachine>() != null
+            ? (machine.gameObject.name == "Boundary North"
+                ? GameObject.Find("North Machine Oil Tank")?.GetComponent<PrototypeOilTank>()
+                : GameObject.Find("South Machine Oil Tank")?.GetComponent<PrototypeOilTank>())
+            : null;
+
         string status = machine.IsChipBinFull
-            ? "ПОМИЛКА: контейнер металевої стружки заповнений. Очистіть його, щоб запустити машину."
+            ? "ПОМИЛКА: контейнер металевої стружки заповнений. Очистіть його лопатою, щоб запустити машину."
+            : oilTank == null || !oilTank.HasOil
+                ? "ПОМИЛКА: недостатньо масла. Виберіть лійку у слоті 2 та заправте бачок."
             : machine.IsWorking ? "Машина зараз працює." :
             machine.IsComplete ? "Спочатку заберіть колесо з машини." :
             machine.HasWheel ? "Налаштування можна змінити до запуску машини." :
