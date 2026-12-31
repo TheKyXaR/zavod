@@ -21,7 +21,7 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
 
     public void Open()
     {
-        if (windowOpen || machine == null || !machine.CanAcceptWheel)
+        if (windowOpen || machine == null || !machine.CanConfigureSettings)
             return;
 
         activeBoard = this;
@@ -97,6 +97,7 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
         GUI.Label(new Rect(panel.x + 24f, panel.y + 260f, width - 48f, 42f),
             machine.IsWorking ? "Машина зараз працює." :
             machine.IsComplete ? "Спочатку заберіть колесо з машини." :
+            machine.HasWheel ? "Налаштування можна змінити до запуску машини." :
             "Невідповідний тип колеса або кокіле автоматично дає брак.", bodyStyle);
 
         if (GUI.Button(new Rect(panel.x + width - 144f, panel.y + height - 52f, 120f, 32f),
