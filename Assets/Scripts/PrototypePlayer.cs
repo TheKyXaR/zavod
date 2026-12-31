@@ -121,7 +121,6 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (Cursor.lockState == CursorLockMode.Locked)
         {
             HandleLeftMouse();
-            HandleRightMouse();
         }
     }
 
