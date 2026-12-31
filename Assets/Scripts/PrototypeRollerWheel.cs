@@ -24,18 +24,19 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
     private Renderer wheelBody;
     private Bounds rollersBounds;
     private Transform player;
-    private Action onSuccessfulExit;
+    private int machineAttempts;
 
     public static float GreenChancePercent { get; set; } = 50f;
 
     public bool CanBePickedUp => result == RollerResult.Yellow;
+    public int MachineAttempts => machineAttempts;
 
-    public void BeginProcessing(Bounds bounds, Transform playerTransform, Renderer bodyRenderer, Action successfulExitCallback)
+    public void BeginProcessing(Bounds bounds, Transform playerTransform, Renderer bodyRenderer, int attempts)
     {
         rollersBounds = bounds;
         player = playerTransform;
         wheelBody = bodyRenderer;
-        onSuccessfulExit = successfulExitCallback;
+        machineAttempts = Mathf.Max(0, attempts);
         StartCoroutine(ProcessWheel());
     }
 
@@ -76,7 +77,6 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
         }
 
         Debug.Log("Zavod: green wheel reached the end of the rollers and disappeared.");
-        onSuccessfulExit?.Invoke();
         Destroy(gameObject);
     }
 
