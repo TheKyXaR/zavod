@@ -94,7 +94,8 @@ public sealed class PrototypePalletInventory : MonoBehaviour
         PalletWheelTypeLabel label = GetComponent<PalletWheelTypeLabel>();
         if (label == null)
             label = gameObject.AddComponent<PalletWheelTypeLabel>();
-        label.SetText(wheelType);
+        bool positiveZFace = gameObject.name.EndsWith("1");
+        label.SetText(wheelType, positiveZFace);
     }
 }
 
@@ -105,7 +106,7 @@ public sealed class PalletWheelTypeLabel : MonoBehaviour
 {
     private TextMesh textMesh;
 
-    public void SetText(string value)
+    public void SetText(string value, bool positiveZFace)
     {
         if (textMesh == null)
         {
@@ -126,8 +127,8 @@ public sealed class PalletWheelTypeLabel : MonoBehaviour
         }
 
         textMesh.text = value;
-        textMesh.transform.localPosition = new Vector3(0f, 0f, -0.505f);
-        textMesh.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+        textMesh.transform.localPosition = new Vector3(0f, 0f, positiveZFace ? 0.505f : -0.505f);
+        textMesh.transform.localRotation = Quaternion.Euler(0f, positiveZFace ? 0f : 180f, 0f);
     }
 
     private void LateUpdate()
