@@ -21,6 +21,8 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
     private const float EndOffset = 0.75f;
 
     private RollerResult result = RollerResult.Processing;
+    private bool isWaitingForAirBlow = true;
+    private bool isProcessing;
     private Renderer wheelBody;
     private Bounds rollersBounds;
     private Transform player;
@@ -31,6 +33,7 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
     public static float GreenChancePercent { get; set; } = 50f;
 
     public bool CanBePickedUp => result == RollerResult.Yellow;
+    public bool IsWaitingForAirBlow => isWaitingForAirBlow;
     public int MachineAttempts => machineAttempts;
     public string WheelType => wheelType;
     public string Kokile => kokile;
@@ -43,14 +46,25 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
         machineAttempts = Mathf.Max(0, attempts);
         wheelType = WheelTypeUtility.IsValid(type) ? type : "Volvo|212";
         kokile = WheelTypeUtility.IsValidKokile(wheelKokile) ? wheelKokile : "К1";
+        isWaitingForAirBlow = true;
+        isProcessing = false;
+    }
+
+    public bool BlowWithAir()
+    {
+        if (!isWaitingForAirBlow || isProcessing) return false;
+        isWaitingForAirBlow = false;
+        isProcessing = true;
         StartCoroutine(ProcessWheel());
+        return true;
     }
 
     private IEnumerator ProcessWheel()
     {
         yield return new WaitForSeconds(ProcessingDuration);
+        isProcessing = false;
 
-        // Equal probability: 0 = yellow (retry), 1 = green (successful output).
+        // Equal probability: 0 = yellow (needs correction), 1 = green (successful output).
         bool successful = UnityEngine.Random.value * 100f < GreenChancePercent;
         if (successful)
         {
@@ -62,7 +76,7 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
         {
             result = RollerResult.Yellow;
             SetBodyColor(Color.yellow);
-            Debug.Log("Zavod: rollers result is yellow. Pick up the wheel and send it through a machine again.");
+            Debug.Log("Zavod: air-blow inspection result is yellow. The wheel needs correction and reprocessing.");
         }
     }
 
