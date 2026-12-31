@@ -20,7 +20,10 @@ public sealed class PrototypePlayer : MonoBehaviour
     private bool isPaused;
     private PrototypeMachineStartButton heldStartButton;
     private float machineStartHoldTime;
+    private PrototypeRollerWheel heldAirBlowWheel;
+    private float airBlowHoldTime;
     private const float MachineStartHoldDuration = 3f;
+    private const float AirBlowHoldDuration = 1.3f;
     private static Texture2D holdRingTexture;
     private int selectedHotbarSlot = 0;
     private GameObject heldToolVisual;
@@ -263,10 +266,13 @@ public sealed class PrototypePlayer : MonoBehaviour
 
     private void OnGUI()
     {
-        if (heldStartButton != null && machineStartHoldTime > 0f)
+        if ((heldStartButton != null && machineStartHoldTime > 0f) ||
+            (heldAirBlowWheel != null && airBlowHoldTime > 0f))
         {
             EnsureHoldRingTexture();
-            float progress = Mathf.Clamp01(machineStartHoldTime / MachineStartHoldDuration);
+            float progress = heldAirBlowWheel != null
+                ? Mathf.Clamp01(airBlowHoldTime / AirBlowHoldDuration)
+                : Mathf.Clamp01(machineStartHoldTime / MachineStartHoldDuration);
             UpdateHoldRingTexture(progress);
             const float ringSize = 76f;
             GUI.DrawTexture(new Rect((Screen.width - ringSize) * 0.5f,
@@ -333,7 +339,54 @@ public sealed class PrototypePlayer : MonoBehaviour
                     return;
                 }
             }
+            Ray blowRay = new Ray(playerCamera.position, playerCamera.forward);
+            if (selectedHotbarSlot == 1 &&
+                Physics.Raycast(blowRay, out RaycastHit blowHit, 8f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                PrototypeRollerWheel wheel = blowHit.collider.GetComponentInParent<PrototypeRollerWheel>();
+                if (wheel != null && wheel.IsWaitingForAirBlow)
+                {
+                    heldAirBlowWheel = wheel;
+                    airBlowHoldTime = 0f;
+                    return;
+                }
+            }
+
             TryInteract();
+        }
+
+        if (heldAirBlowWheel != null)
+        {
+            if (!Input.GetMouseButton(0))
+            {
+                heldAirBlowWheel = null;
+                airBlowHoldTime = 0f;
+                return;
+            }
+
+            Ray airRay = new Ray(playerCamera.position, playerCamera.forward);
+            bool stillLookingAtWheel =
+                Physics.Raycast(airRay, out RaycastHit airHit, 8f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                airHit.collider.GetComponentInParent<PrototypeRollerWheel>() == heldAirBlowWheel;
+
+            if (!stillLookingAtWheel)
+            {
+                heldAirBlowWheel = null;
+                airBlowHoldTime = 0f;
+                return;
+            }
+
+            airBlowHoldTime += Time.deltaTime;
+            if (airBlowHoldTime >= AirBlowHoldDuration)
+            {
+                if (heldAirBlowWheel.BlowWithAir())
+                    ShowInteractionMessage("Обдувка виконана. Перевірка колеса...");
+                heldAirBlowWheel = null;
+                airBlowHoldTime = 0f;
+            }
+            return;
         }
 
         if (heldStartButton == null) return;
@@ -428,16 +481,6 @@ public sealed class PrototypePlayer : MonoBehaviour
         PrototypeRollerWheel rollerWheel = hit.collider.GetComponentInParent<PrototypeRollerWheel>();
         PrototypeLooseWheel looseWheel = hit.collider.GetComponentInParent<PrototypeLooseWheel>();
 
-        if (heldWheel == null && rollerWheel != null && selectedHotbarSlot == 1)
-        {
-            if (rollerWheel.BlowWithAir())
-                ShowInteractionMessage("Обдувка виконана. Перевірка колеса...");
-            else if (rollerWheel.IsWaitingForAirBlow)
-                ShowInteractionMessage("Використовується пістолет обдувки.");
-            else
-                ShowInteractionMessage("Це колесо вже обдувається або перевірене.");
-            return;
-        }
         bool hitRollers = hit.collider.gameObject.name == "Grey Exit Block";
         bool hitDefectPlate = hit.collider.gameObject.name == "Red Defect Scrap Plate";
         bool hitFloor = hit.collider.gameObject.name == "Plane" && hit.normal.y > 0.5f;
