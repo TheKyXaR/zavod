@@ -11,6 +11,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     private Transform playerCharacter;
     private Transform playerHeadParts;
     private Animator playerAnimator;
+    private bool isJumping;
     private int cameraMode;
     private float pitch;
     private float verticalVelocity;
@@ -968,7 +969,10 @@ public sealed class PrototypePlayer : MonoBehaviour
     {
         bool grounded = controller.isGrounded;
         if (grounded && verticalVelocity < 0f)
+        {
             verticalVelocity = -2f;
+            isJumping = false;
+        }
 
         float horizontal = Input.GetAxisRaw("Horizontal");
         float vertical = Input.GetAxisRaw("Vertical");
@@ -979,17 +983,25 @@ public sealed class PrototypePlayer : MonoBehaviour
         float speed = isRunning ? RunSpeed : WalkSpeed;
         Vector3 velocity = direction * speed;
 
-        if (playerAnimator != null)
+        if (grounded && Input.GetKeyDown(KeyCode.Space))
+        {
+            isJumping = true;
+            verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
+
+            if (playerAnimator != null)
+            {
+                // Leave locomotion states immediately so Jump can play while WASD is held.
+                playerAnimator.SetBool("Walking", false);
+                playerAnimator.SetBool("Running", false);
+                playerAnimator.ResetTrigger("Jump");
+                playerAnimator.CrossFadeInFixedTime("Base Layer.Jump", 0.05f, 0);
+            }
+        }
+
+        if (playerAnimator != null && !isJumping)
         {
             playerAnimator.SetBool("Walking", isMoving && !isRunning);
             playerAnimator.SetBool("Running", isRunning);
-        }
-
-        if (grounded && Input.GetKeyDown(KeyCode.Space))
-        {
-            verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
-            if (playerAnimator != null)
-                playerAnimator.SetTrigger("Jump");
         }
 
         verticalVelocity += Gravity * Time.deltaTime;
