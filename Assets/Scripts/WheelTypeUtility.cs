@@ -1,8 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Central list and helpers for wheel type identifiers.
-/// Add future wheel types here without changing the gameplay flow.
+/// Central list and helpers for wheel type identifiers and depth-tested world labels.
 /// </summary>
 public static class WheelTypeUtility
 {
@@ -45,6 +44,32 @@ public static class WheelTypeUtility
         label.characterSize = 0.1f;
         label.color = color;
         label.richText = false;
+
+        ConfigureDepthTest(label, color);
         return label;
+    }
+
+    /// <summary>
+    /// Replaces the legacy always-on-top text shader with a transparent shader
+    /// that still performs normal depth testing against opaque scene geometry.
+    /// </summary>
+    public static void ConfigureDepthTest(TextMesh label, Color color)
+    {
+        if (label == null) return;
+
+        Renderer labelRenderer = label.GetComponent<Renderer>();
+        if (labelRenderer == null || label.font == null) return;
+
+        Shader depthTestShader = Shader.Find("Unlit/Transparent");
+        if (depthTestShader == null)
+            depthTestShader = Shader.Find("Sprites/Default");
+        if (depthTestShader == null)
+            return;
+
+        Material material = new Material(depthTestShader);
+        material.mainTexture = label.font.material.mainTexture;
+        material.color = color;
+        material.renderQueue = 3000;
+        labelRenderer.material = material;
     }
 }
