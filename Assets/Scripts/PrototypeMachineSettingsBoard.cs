@@ -12,6 +12,9 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
     private static GUIStyle bodyStyle;
     private int selectedVendorIndex;
     private int selectedModelIndex;
+    private bool programPage;
+    private string fInput = "0.2";
+    private string sInput = "1600";
     private PrototypeMachine machine;
 
     public static bool IsWindowOpen => windowOpen;
@@ -51,7 +54,7 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
 
         EnsureStyles();
         float width = Mathf.Min(520f, Screen.width - 32f);
-        float height = 430f;
+        float height = programPage ? 390f : 430f;
         Rect panel = new Rect((Screen.width - width) * 0.5f,
             (Screen.height - height) * 0.5f, width, height);
 
@@ -63,6 +66,11 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
 
         GUI.Label(new Rect(panel.x + 24f, panel.y + 18f, width - 48f, 38f),
             "НАЛАШТУВАННЯ ЧПУ", titleStyle);
+        if (programPage)
+        {
+            DrawProgramPage(panel, width, height);
+            return;
+        }
         string[] vendors = WheelTypeUtility.GetAllVendors();
         selectedVendorIndex = System.Array.IndexOf(vendors, machine.ConfiguredVendor);
         if (selectedVendorIndex < 0) selectedVendorIndex = 0;
@@ -128,9 +136,60 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
         GUI.Label(new Rect(panel.x + 24f, panel.y + 318f, width - 48f, 58f),
             status, bodyStyle);
 
+        if (GUI.Button(new Rect(panel.x + 24f, panel.y + height - 52f, 120f, 32f),
+            "Програма", buttonStyle))
+        {
+            fInput = machine.ProgramF.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            sInput = machine.ProgramS.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+            programPage = true;
+        }
+
         if (GUI.Button(new Rect(panel.x + width - 144f, panel.y + height - 52f, 120f, 32f),
             "Закрити", buttonStyle))
             Close();
+    }
+
+    private void DrawProgramPage(Rect panel, float width, float height)
+    {
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 58f, width - 48f, 28f),
+            "ПРОГРАМА ОБРОБКИ", titleStyle);
+
+        GUI.Label(new Rect(panel.x + 28f, panel.y + 105f, 90f, 28f), "F:", bodyStyle);
+        fInput = GUI.TextField(new Rect(panel.x + 115f, panel.y + 101f, 130f, 30f), fInput);
+        GUI.Label(new Rect(panel.x + 270f, panel.y + 105f, 90f, 28f), "S:", bodyStyle);
+        sInput = GUI.TextField(new Rect(panel.x + 325f, panel.y + 101f, 150f, 30f), sInput);
+
+        GUI.Label(new Rect(panel.x + 28f, panel.y + 157f, width - 56f, 24f),
+            "N: " + machine.ProgramN.ToString("0") + "%", bodyStyle);
+        float newN = GUI.HorizontalSlider(
+            new Rect(panel.x + 28f, panel.y + 190f, width - 56f, 24f),
+            machine.ProgramN, 0f, 120f);
+        if (!Mathf.Approximately(newN, machine.ProgramN))
+            machine.SetProgramN(Mathf.Round(newN));
+
+        if (GUI.Button(new Rect(panel.x + 28f, panel.y + 228f, 130f, 32f), "Застосувати", buttonStyle))
+        {
+            if (float.TryParse(fInput.Replace(',', '.'), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float f) &&
+                float.TryParse(sInput.Replace(',', '.'), System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out float s) && f > 0f && s > 0f)
+            {
+                machine.SetProgramF(f);
+                machine.SetProgramS(s);
+            }
+        }
+
+        GUI.Label(new Rect(panel.x + 28f, panel.y + 272f, width - 56f, 22f),
+            "Швидкість різця: " + machine.CutterSpeedMmPerMinute.ToString("0.##") + " мм/хв", bodyStyle);
+        GUI.Label(new Rect(panel.x + 28f, panel.y + 297f, width - 56f, 22f),
+            "Розрахунковий час: " + machine.EstimatedCycleSeconds.ToString("0.0") + " с", bodyStyle);
+        GUI.Label(new Rect(panel.x + 28f, panel.y + 322f, width - 56f, 22f),
+            "Час минулого циклу: " + (machine.LastCycleSeconds > 0f
+                ? machine.LastCycleSeconds.ToString("0.0") + " с" : "—"), bodyStyle);
+
+        if (GUI.Button(new Rect(panel.x + 24f, panel.y + height - 52f, 120f, 32f),
+            "Назад", buttonStyle))
+            programPage = false;
     }
 
     private static void EnsureStyles()
