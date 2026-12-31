@@ -31,7 +31,14 @@ public sealed class PrototypeMachine : MonoBehaviour
     public string ConfiguredKokile => configuredKokile;
     public bool CanAcceptWheel => !hasWheel && !isWorking && !isComplete;
     public bool CanConfigureSettings => !isWorking && !isComplete;
-    public bool IsDoorOpen => machineDoor != null && machineDoor.IsOpen;
+    public bool IsDoorOpen
+    {
+        get
+        {
+            if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
+            return machineDoor != null && machineDoor.IsOpen;
+        }
+    }
 
     private void Awake()
     {
