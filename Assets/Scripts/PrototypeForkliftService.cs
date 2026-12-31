@@ -14,7 +14,7 @@ public sealed class PrototypeForkliftService : MonoBehaviour
     private const float TurnSpeed = 4f;
     private const float ServiceDistance = 18f;
     private const float ArrivalDistance = 0.8f;
-    private const float ForkApproachDistance = 5.1f;
+    private const float ForkApproachDistance = 3.1f;
 
     private GameObject forklift;
     private Transform forkPlatform;
@@ -64,7 +64,8 @@ public sealed class PrototypeForkliftService : MonoBehaviour
 
     private void Update()
     {
-        if (activeBin == null)
+        // Keep processing the parking-return state even after the serviced bin is released.
+        if (activeBin == null && state != JobState.DrivingToParking)
         {
             while (queue.Count > 0 && activeBin == null)
                 activeBin = queue.Dequeue();
