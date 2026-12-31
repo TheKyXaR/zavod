@@ -16,7 +16,13 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
 
     private void Awake()
     {
-        machine = GetComponentInParent<PrototypeMachine>();
+        if (machine == null)
+            machine = GetComponentInParent<PrototypeMachine>();
+    }
+
+    public void Initialize(PrototypeMachine targetMachine)
+    {
+        machine = targetMachine;
     }
 
     public void Open()
