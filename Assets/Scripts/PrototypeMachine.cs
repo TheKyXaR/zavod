@@ -2,8 +2,8 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Machine cycle: blue when ready, light blue while processing, green when complete,
-/// and red when the wheel reaches its fourth machine cycle and becomes defective.
+/// CNC machine with a configurable accepted wheel type.
+/// A mismatched wheel or a wheel reaching its fourth CNC attempt becomes defective.
 /// </summary>
 [RequireComponent(typeof(Renderer))]
 public sealed class PrototypeMachine : MonoBehaviour
@@ -19,11 +19,15 @@ public sealed class PrototypeMachine : MonoBehaviour
     private bool isComplete;
     private bool isDefective;
     private int machineAttempts;
+    private string wheelType = "212";
+    private string configuredWheelType = "212";
 
     public bool IsWorking => isWorking;
     public bool IsComplete => isComplete;
     public bool IsDefective => isDefective;
     public int MachineAttempts => machineAttempts;
+    public string WheelType => wheelType;
+    public string ConfiguredWheelType => configuredWheelType;
     public bool CanAcceptWheel => !isWorking && !isComplete;
 
     private void Awake()
@@ -32,13 +36,29 @@ public sealed class PrototypeMachine : MonoBehaviour
         ApplyColor(ReadyColor);
     }
 
-    public void StartWork(int attempts)
+    public void SetConfiguredWheelType(string type)
+    {
+        if (!CanAcceptWheel || !WheelTypeUtility.IsValid(type))
+            return;
+
+        configuredWheelType = type;
+        Debug.Log("Zavod: machine " + gameObject.name + " configured for wheel type " + configuredWheelType + ".");
+    }
+
+    public void StartWork(int attempts, string incomingWheelType)
     {
         if (!CanAcceptWheel)
             return;
 
         machineAttempts = Mathf.Max(0, attempts);
-        isDefective = machineAttempts >= 4;
+        wheelType = WheelTypeUtility.IsValid(incomingWheelType) ? incomingWheelType : "212";
+        bool wrongType = wheelType != configuredWheelType;
+        isDefective = machineAttempts >= 4 || wrongType;
+
+        if (wrongType)
+            Debug.LogWarning("Zavod: type mismatch. Machine expects " + configuredWheelType +
+                ", received " + wheelType + ". Wheel marked defective.");
+
         StartCoroutine(WorkCycle());
     }
 
@@ -53,12 +73,12 @@ public sealed class PrototypeMachine : MonoBehaviour
         if (isDefective)
         {
             ApplyColor(DefectColor);
-            Debug.Log("Zavod: this wheel became defective on its fourth CNC attempt.");
+            Debug.Log("Zavod: wheel " + wheelType + " became defective.");
         }
         else
         {
             ApplyColor(CompleteColor);
-            Debug.Log("Zavod: machine cycle completed after 3 seconds.");
+            Debug.Log("Zavod: wheel " + wheelType + " machine cycle completed after 3 seconds.");
         }
     }
 
@@ -83,9 +103,7 @@ public sealed class PrototypeMachine : MonoBehaviour
 
         Material material = machineRenderer.material;
         material.color = color;
-        if (material.HasProperty("_BaseColor"))
-            material.SetColor("_BaseColor", color);
-        if (material.HasProperty("_Color"))
-            material.SetColor("_Color", color);
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+        if (material.HasProperty("_Color")) material.SetColor("_Color", color);
     }
 }
