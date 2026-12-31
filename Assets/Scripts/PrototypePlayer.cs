@@ -10,6 +10,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     private Transform playerCamera;
     private Transform playerCharacter;
     private Transform playerHeadParts;
+    private Animator playerAnimator;
     private int cameraMode;
     private float pitch;
     private float verticalVelocity;
@@ -81,8 +82,8 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         GameObject cameraObject = new GameObject("PlayerCamera");
         cameraObject.transform.SetParent(player.transform, false);
-        cameraObject.transform.localPosition = new Vector3(0f, 0.728f, 0.106f);
-        cameraObject.transform.localRotation = Quaternion.Euler(7.7f, 0f, 0f);
+        cameraObject.transform.localPosition = new Vector3(0f, 1.627f, 0.228f);
+        cameraObject.transform.localRotation = Quaternion.Euler(13.6f, 0f, 0f);
         cameraObject.tag = "MainCamera";
         cameraObject.AddComponent<Camera>();
         cameraObject.AddComponent<AudioListener>();
@@ -105,10 +106,13 @@ public sealed class PrototypePlayer : MonoBehaviour
                 headParts.gameObject.SetActive(false);
 
             Animator characterAnimator = character.GetComponent<Animator>();
+            movement.playerAnimator = characterAnimator;
             if (characterAnimator != null)
             {
                 characterAnimator.applyRootMotion = false;
                 characterAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                characterAnimator.SetBool("Walking", false);
+                characterAnimator.SetBool("Running", false);
             }
         }
         else
@@ -924,8 +928,8 @@ public sealed class PrototypePlayer : MonoBehaviour
         switch (cameraMode)
         {
             case 0: // First person
-                playerCamera.localPosition = new Vector3(0f, 0.728f, 0.106f);
-                playerCamera.localRotation = Quaternion.Euler(7.7f, 0f, 0f);
+                playerCamera.localPosition = new Vector3(0f, 1.627f, 0.228f);
+                playerCamera.localRotation = Quaternion.Euler(13.6f, 0f, 0f);
                 playerCamera.localRotation = Quaternion.Euler(pitch, 0f, 0f);
                 ShowInteractionMessage("Камера: від першої особи");
                 break;
@@ -969,11 +973,23 @@ public sealed class PrototypePlayer : MonoBehaviour
         float vertical = Input.GetAxisRaw("Vertical");
         Vector3 direction = (transform.right * horizontal + transform.forward * vertical).normalized;
 
-        float speed = Input.GetKey(KeyCode.LeftShift) ? RunSpeed : WalkSpeed;
+        bool isMoving = direction.sqrMagnitude > 0.01f;
+        bool isRunning = isMoving && Input.GetKey(KeyCode.LeftShift);
+        float speed = isRunning ? RunSpeed : WalkSpeed;
         Vector3 velocity = direction * speed;
 
+        if (playerAnimator != null)
+        {
+            playerAnimator.SetBool("Walking", isMoving && !isRunning);
+            playerAnimator.SetBool("Running", isRunning);
+        }
+
         if (grounded && Input.GetKeyDown(KeyCode.Space))
+        {
             verticalVelocity = Mathf.Sqrt(JumpHeight * -2f * Gravity);
+            if (playerAnimator != null)
+                playerAnimator.SetTrigger("Jump");
+        }
 
         verticalVelocity += Gravity * Time.deltaTime;
         velocity.y = verticalVelocity;
