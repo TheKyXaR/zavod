@@ -70,7 +70,6 @@ public static class PrototypeBoundaries
 
         CreateChipBins(north, south, bounds);
         CreateOilTanks(north, south);
-        CreateOilFunnel(bounds);
         CreateStorageBoxes(bounds);
         CreateExitBlock(bounds);
         CreateDefectScrapPlate(bounds);
@@ -360,31 +359,6 @@ public static class PrototypeBoundaries
 
         if (tank.GetComponent<PrototypeOilTank>() == null)
             tank.AddComponent<PrototypeOilTank>();
-    }
-
-    private static void CreateOilFunnel(Bounds floorBounds)
-    {
-        const string funnelName = "Oil Refill Funnel";
-        if (GameObject.Find(funnelName) != null) return;
-
-        Vector3 position = new Vector3(-5.5f, floorBounds.max.y + 0.18f, floorBounds.center.z + 1.8f);
-        GameObject handle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        handle.name = funnelName;
-        handle.transform.position = position;
-        handle.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-        handle.transform.localScale = new Vector3(0.09f, 0.28f, 0.09f);
-        SetRuntimeColor(handle, new Color(0.72f, 0.74f, 0.77f));
-
-        GameObject mouth = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        mouth.name = "Oil Funnel Mouth";
-        mouth.transform.SetParent(handle.transform, false);
-        mouth.transform.localPosition = new Vector3(0f, -0.62f, 0f);
-        mouth.transform.localRotation = Quaternion.identity;
-        mouth.transform.localScale = new Vector3(0.34f, 0.12f, 0.34f);
-        SetRuntimeColor(mouth, new Color(0.72f, 0.74f, 0.77f));
-
-        if (handle.GetComponent<PrototypeOilFunnel>() == null)
-            handle.AddComponent<PrototypeOilFunnel>();
     }
 
     private static void CreateStorageBoxes(Bounds floorBounds)
