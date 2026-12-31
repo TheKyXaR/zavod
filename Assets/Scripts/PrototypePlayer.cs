@@ -13,7 +13,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     private GameObject heldWheel;
     private bool heldWheelProcessed;
     private bool heldWheelDefective;
-    private int machineCycleCount;
+    private int heldWheelMachineAttempts;
     private bool isPaused;
 
     private const float WalkSpeed = 5f;
@@ -189,8 +189,10 @@ public sealed class PrototypePlayer : MonoBehaviour
             else if (machine != null && machine.IsComplete)
             {
                 bool defective = machine.IsDefective;
+                int attempts = machine.MachineAttempts;
                 machine.TakeProcessedWheel();
                 CreateHeldWheel(true);
+                heldWheelMachineAttempts = attempts;
                 heldWheelDefective = defective;
                 if (defective)
                     SetObjectColor(heldWheel.transform.Find("Black Wheel Body").gameObject, Color.red);
@@ -234,14 +236,14 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         if (machine != null && machine.CanAcceptWheel)
         {
-            machineCycleCount++;
-            bool becomesDefective = machineCycleCount >= 4;
-            machine.StartWork(becomesDefective);
+            heldWheelMachineAttempts++;
+            bool becomesDefective = heldWheelMachineAttempts >= 4;
+            machine.StartWork(heldWheelMachineAttempts);
             Destroy(heldWheel);
             heldWheel = null;
             heldWheelProcessed = false;
             heldWheelDefective = false;
-            Debug.Log("Zavod: wheel installed. Machine cycle " + machineCycleCount + " started.");
+            Debug.Log("Zavod: wheel installed. Machine cycle " + heldWheelMachineAttempts + " started.");
         }
     }
 
@@ -262,7 +264,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
 
         PrototypeLooseWheel looseWheel = placedWheel.AddComponent<PrototypeLooseWheel>();
-        looseWheel.Initialize(heldWheelProcessed, heldWheelDefective);
+        looseWheel.Initialize(heldWheelProcessed, heldWheelDefective, heldWheelMachineAttempts);
 
         heldWheel = null;
         heldWheelProcessed = false;
@@ -287,7 +289,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
 
         PrototypeLooseWheel loose = placedWheel.AddComponent<PrototypeLooseWheel>();
-        loose.Initialize(heldWheelProcessed, heldWheelDefective);
+        loose.Initialize(heldWheelProcessed, heldWheelDefective, heldWheelMachineAttempts);
 
         heldWheel = null;
         heldWheelProcessed = false;
@@ -302,6 +304,7 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         bool processed = looseWheel.IsProcessed;
         bool defective = looseWheel.IsDefective;
+        int attempts = looseWheel.MachineAttempts;
         GameObject wheelObject = looseWheel.gameObject;
         looseWheel.PickUp(
             playerCamera,
@@ -311,6 +314,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         heldWheel = wheelObject;
         heldWheelProcessed = processed;
         heldWheelDefective = defective;
+        heldWheelMachineAttempts = attempts;
     }
 
     private void PlaceProcessedWheelOnRollers(RaycastHit hit)
@@ -332,7 +336,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         BoxCollider wheelCollider = placedWheel.AddComponent<BoxCollider>();
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
         PrototypeRollerWheel rollerWheel = placedWheel.AddComponent<PrototypeRollerWheel>();
-        rollerWheel.BeginProcessing(hit.collider.bounds, transform, wheelBody, ResetWheelCycleCount);
+        rollerWheel.BeginProcessing(hit.collider.bounds, transform, wheelBody, heldWheelMachineAttempts);
 
         heldWheel = null;
         heldWheelProcessed = false;
@@ -359,16 +363,10 @@ public sealed class PrototypePlayer : MonoBehaviour
         heldWheel = null;
         heldWheelProcessed = false;
         heldWheelDefective = false;
-        machineCycleCount = 0;
-        Debug.Log("Zavod: defective wheel placed on the red scrap plate. Wheel cycle counter reset.");
+        heldWheelMachineAttempts = 0;
+        Debug.Log("Zavod: defective wheel placed on the red scrap plate.");
     }
 
-
-    private void ResetWheelCycleCount()
-    {
-        machineCycleCount = 0;
-        Debug.Log("Zavod: successful wheel completed. Retry counter reset for the next wheel.");
-    }
 
     private void PickUpYellowWheel(PrototypeRollerWheel rollerWheel)
     {
@@ -376,6 +374,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             return;
 
         GameObject wheelObject = rollerWheel.gameObject;
+        int attempts = rollerWheel.MachineAttempts;
         rollerWheel.PickUp(
             playerCamera,
             new Vector3(0.42f, -0.32f, 0.75f),
@@ -383,6 +382,7 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         heldWheel = wheelObject;
         heldWheelProcessed = false;
+        heldWheelMachineAttempts = attempts;
     }
 
     private void CreateHeldWheel(bool processed)
@@ -422,6 +422,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         heldWheel = wheelRoot;
         heldWheelProcessed = processed;
         heldWheelDefective = false;
+        heldWheelMachineAttempts = 0;
     }
 
     private static void SetObjectColor(GameObject target, Color color)
