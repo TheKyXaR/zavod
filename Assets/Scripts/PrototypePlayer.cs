@@ -737,7 +737,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         WheelTypeUtility.CreateLabel(
             wheelRoot.transform,
             "Wheel Type Reverse Marking",
-            (WheelTypeUtility.IsValid(wheelType) ? wheelType : "212") + "\n" +
+            (WheelTypeUtility.IsValid(wheelType) ? WheelTypeUtility.GetDisplayName(wheelType) : "Volvo 212") + "\n" +
                 (WheelTypeUtility.IsValidKokile(kokile) ? kokile : "К1"),
             new Vector3(0.03f, -0.116f, -0.072f),
             new Vector3(-90f, 0f, 0f),
