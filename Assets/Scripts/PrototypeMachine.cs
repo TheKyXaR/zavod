@@ -45,7 +45,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         Debug.Log("Zavod: machine " + gameObject.name + " configured for wheel type " + configuredWheelType + ".");
     }
 
-    public void StartWork(int attempts, string incomingWheelType)
+    public void StartWork(int attempts, string incomingWheelType, bool alreadyDefective)
     {
         if (!CanAcceptWheel)
             return;
@@ -53,7 +53,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         machineAttempts = Mathf.Max(0, attempts);
         wheelType = WheelTypeUtility.IsValid(incomingWheelType) ? incomingWheelType : "212";
         bool wrongType = wheelType != configuredWheelType;
-        isDefective = machineAttempts >= 4 || wrongType;
+        isDefective = alreadyDefective || machineAttempts >= 4 || wrongType;
 
         if (wrongType)
             Debug.LogWarning("Zavod: type mismatch. Machine expects " + configuredWheelType +
