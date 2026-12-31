@@ -35,15 +35,12 @@ public static class PrototypeBoundaries
         float offset = ClearGap * 0.5f + WallThickness * 0.5f;
         Vector3 wallScale = new Vector3(WallLength, WallHeight, WallThickness);
 
-        GameObject north = CreateBox("Boundary North",
-            new Vector3(bounds.center.x, centerY, bounds.center.z + offset), wallScale, WallColor);
-        GameObject south = CreateBox("Boundary South",
-            new Vector3(bounds.center.x, centerY, bounds.center.z - offset), wallScale, WallColor);
-
-        if (north.GetComponent<PrototypeMachine>() == null)
-            north.AddComponent<PrototypeMachine>();
-        if (south.GetComponent<PrototypeMachine>() == null)
-            south.AddComponent<PrototypeMachine>();
+        // Build each machine shell from four solid sections, leaving a real opening
+        // through the inner face so the recessed door leaf remains visible.
+        GameObject north = CreateMachineBody("Boundary North",
+            new Vector3(bounds.center.x, centerY, bounds.center.z + offset), -0.7f);
+        GameObject south = CreateMachineBody("Boundary South",
+            new Vector3(bounds.center.x, centerY, bounds.center.z - offset), 0.7f);
 
         // Exact world-space transforms from the user's Unity Inspector screenshots.
         // Left machine: blue housing, black bezel and white interactive face.
@@ -84,6 +81,67 @@ public static class PrototypeBoundaries
         CreateDefectScrapPlate(bounds);
     }
 
+
+    private static GameObject CreateMachineBody(string machineName, Vector3 worldPosition, float doorCenterX)
+    {
+        GameObject existing = GameObject.Find(machineName);
+        if (existing != null && existing.GetComponent<PrototypeMachine>() != null)
+            return existing;
+
+        GameObject root = new GameObject(machineName);
+        root.transform.position = worldPosition;
+        root.transform.rotation = Quaternion.identity;
+        root.transform.localScale = new Vector3(WallLength, WallHeight, WallThickness);
+
+        const float doorWidth = 1.72f;
+        const float doorHeight = 4.82f;
+        const float halfWidth = WallLength * 0.5f;
+        const float halfHeight = WallHeight * 0.5f;
+        float doorMinX = doorCenterX - doorWidth * 0.5f;
+        float doorMaxX = doorCenterX + doorWidth * 0.5f;
+        float sideLeftWidth = doorMinX + halfWidth;
+        float sideRightWidth = halfWidth - doorMaxX;
+        float doorBottom = -doorHeight * 0.5f;
+        float doorTop = doorHeight * 0.5f;
+        float topHeight = halfHeight - doorTop;
+        float bottomHeight = doorBottom + halfHeight;
+
+        // Left and right full-height sections.
+        AddMachineShellSection(root, machineName + " Shell Left",
+            new Vector3(-halfWidth + sideLeftWidth * 0.5f, 0f, 0f),
+            new Vector3(sideLeftWidth, WallHeight, WallThickness));
+        AddMachineShellSection(root, machineName + " Shell Right",
+            new Vector3(doorMaxX + sideRightWidth * 0.5f, 0f, 0f),
+            new Vector3(sideRightWidth, WallHeight, WallThickness));
+
+        // Top and bottom sections bridge only the door width, forming a genuine cut-out.
+        AddMachineShellSection(root, machineName + " Shell Top",
+            new Vector3(doorCenterX, doorTop + topHeight * 0.5f, 0f),
+            new Vector3(doorWidth, topHeight, WallThickness));
+        AddMachineShellSection(root, machineName + " Shell Bottom",
+            new Vector3(doorCenterX, -halfHeight + bottomHeight * 0.5f, 0f),
+            new Vector3(doorWidth, bottomHeight, WallThickness));
+
+        // Add the controller only after all renderers have been created.
+        root.AddComponent<PrototypeMachine>();
+        return root;
+    }
+
+    private static void AddMachineShellSection(
+        GameObject root, string sectionName, Vector3 localWorldPosition, Vector3 worldSize)
+    {
+        GameObject section = CreateBox(sectionName, Vector3.zero, worldSize, WallColor);
+        section.transform.SetParent(root.transform, false);
+        section.transform.localPosition = new Vector3(
+            localWorldPosition.x / WallLength,
+            localWorldPosition.y / WallHeight,
+            localWorldPosition.z / WallThickness);
+        section.transform.localRotation = Quaternion.identity;
+        section.transform.localScale = new Vector3(
+            worldSize.x / WallLength,
+            worldSize.y / WallHeight,
+            worldSize.z / WallThickness);
+    }
 
     private static void CreateMachineDoor(GameObject machine, string doorName, float faceDirection, float localX)
     {
