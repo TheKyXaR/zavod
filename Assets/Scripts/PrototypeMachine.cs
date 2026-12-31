@@ -40,6 +40,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     public string ConfiguredKokile => configuredKokile;
     public bool CanAcceptWheel => !hasWheel && !isWorking && !isComplete;
     public bool CanConfigureSettings => !isWorking && !isComplete;
+    public bool HasChipBinAtMachine => FindChipBin() != null && FindChipBin().IsReturnedToMachine;
     public bool IsChipBinFull
     {
         get
@@ -151,7 +152,7 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     public void BeginStartHold()
     {
-        if (!hasWheel || isWorking || isComplete || IsChipBinFull || CutterSpeedMmPerMinute <= 0f) return;
+        if (!hasWheel || isWorking || isComplete || !HasChipBinAtMachine || IsChipBinFull || CutterSpeedMmPerMinute <= 0f) return;
         PrototypeOilTank oilTank = FindOilTank();
         if (oilTank == null || !oilTank.HasOil) return;
         if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
@@ -173,6 +174,11 @@ public sealed class PrototypeMachine : MonoBehaviour
             LastStartError = "Неможливо запустити: перевірте стан машини та наявність колеса.";
             return false;
         }
+        if (!HasChipBinAtMachine)
+        {
+            LastStartError = "Контейнер зі стружкою відсутній під машиною. Перемістіть його на 5 метрів, щоб викликати навантажувач.";
+            return false;
+        }
         if (CutterSpeedMmPerMinute <= 0f)
         {
             LastStartError = "Швидкість різця дорівнює нулю. Перевірте параметр N у програмі.";
@@ -180,7 +186,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         }
         if (IsChipBinFull)
         {
-            LastStartError = "Контейнер зі стружкою заповнений. Очистіть його лопатою.";
+            LastStartError = "Контейнер зі стружкою заповнений. Відсуньте його на 5 метрів, щоб викликати навантажувач.";
             return false;
         }
 
