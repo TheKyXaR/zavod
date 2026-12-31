@@ -133,6 +133,16 @@ public sealed class PrototypePlayer : MonoBehaviour
 
     private void OnGUI()
     {
+        if (heldStartButton != null && machineStartHoldTime > 0f)
+        {
+            EnsureHoldRingTexture();
+            float progress = Mathf.Clamp01(machineStartHoldTime / MachineStartHoldDuration);
+            UpdateHoldRingTexture(progress);
+            const float ringSize = 76f;
+            GUI.DrawTexture(new Rect((Screen.width - ringSize) * 0.5f,
+                (Screen.height - ringSize) * 0.5f, ringSize, ringSize), holdRingTexture);
+        }
+
         if (!isPaused)
             return;
 
@@ -551,17 +561,6 @@ public sealed class PrototypePlayer : MonoBehaviour
             Destroy(targetCollider);
     }
 
-    private void OnGUI()
-    {
-        if (heldStartButton == null || machineStartHoldTime <= 0f) return;
-        EnsureHoldRingTexture();
-        float progress = Mathf.Clamp01(machineStartHoldTime / MachineStartHoldDuration);
-        UpdateHoldRingTexture(progress);
-        const float size = 76f;
-        GUI.DrawTexture(new Rect((Screen.width - size) * 0.5f,
-            (Screen.height - size) * 0.5f, size, size), holdRingTexture);
-    }
-
     private static void EnsureHoldRingTexture()
     {
         if (holdRingTexture != null) return;
@@ -575,7 +574,6 @@ public sealed class PrototypePlayer : MonoBehaviour
         const int resolution = 96;
         const float outerRadius = 43f;
         const float innerRadius = 34f;
-        float[] unused = null;
         Color[] pixels = new Color[resolution * resolution];
         for (int y = 0; y < resolution; y++)
         for (int x = 0; x < resolution; x++)
