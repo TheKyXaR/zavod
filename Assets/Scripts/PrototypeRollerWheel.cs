@@ -68,6 +68,7 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
         bool successful = UnityEngine.Random.value * 100f < GreenChancePercent;
         if (successful)
         {
+            PrototypeProductionStats.RegisterProducedWheel();
             result = RollerResult.Green;
             SetBodyColor(Color.green);
             StartCoroutine(MoveAwayAndDisappear());
