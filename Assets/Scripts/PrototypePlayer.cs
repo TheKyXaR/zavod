@@ -289,7 +289,9 @@ public sealed class PrototypePlayer : MonoBehaviour
                     heldWheel = loadedMachine.DetachMountedWheelVisual();
                     if (heldWheel != null)
                     {
-                        heldWheel.transform.SetParent(null, true);
+                        heldWheel.transform.SetParent(playerCamera, false);
+                        heldWheel.transform.localPosition = new Vector3(0.42f, -0.32f, 0.75f);
+                        heldWheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
                         heldWheelProcessed = loadedProcessed;
                         heldWheelDefective = loadedDefective;
                         heldWheelMachineAttempts = attempts;
@@ -357,12 +359,12 @@ public sealed class PrototypePlayer : MonoBehaviour
             if (!loaded) return;
 
             GameObject mountedVisual = heldWheel;
-            mountedVisual.transform.SetParent(spindleTarget.transform, false);
-            // The wheel lies flat on the spindle platform; the spindle head passes through its centre.
-            // Parent platform has a 0.1 Y scale, so local Y=2 places the wheel just above its surface.
-            mountedVisual.transform.localPosition = new Vector3(0f, 3f, 0f);
-            mountedVisual.transform.localRotation = Quaternion.identity;
-            mountedVisual.transform.localScale = Vector3.one;
+            // Do not parent the wheel to the spindle: its platform has a 0.1 Y scale,
+            // which would squash the wheel. Keep it in world space at the platform height.
+            mountedVisual.transform.SetParent(null, true);
+            mountedVisual.transform.position = spindleTarget.transform.position +
+                Vector3.up * 0.21f;
+            mountedVisual.transform.rotation = Quaternion.identity;
             targetMachine.SetMountedWheelVisual(mountedVisual);
 
             heldWheel = null;
