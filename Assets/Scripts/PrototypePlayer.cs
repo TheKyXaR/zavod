@@ -25,6 +25,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     private PrototypeMachineStartButton heldStartButton;
     private float machineStartHoldTime;
     private PrototypeRollerWheel heldAirBlowWheel;
+    private PrototypeChipBin heldChipBin;
     private float airBlowHoldTime;
     private const float MachineStartHoldDuration = 3f;
     private const float AirBlowHoldDuration = 1.3f;
@@ -187,11 +188,10 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) requestedSlot = 0;
         if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) requestedSlot = 1;
         if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) requestedSlot = 2;
-        if (Input.GetKeyDown(KeyCode.Alpha4) || Input.GetKeyDown(KeyCode.Keypad4)) requestedSlot = 3;
 
         float wheel = Input.GetAxis("Mouse ScrollWheel");
-        if (wheel > 0.01f) requestedSlot = (selectedHotbarSlot + 3) % 4;
-        else if (wheel < -0.01f) requestedSlot = (selectedHotbarSlot + 1) % 4;
+        if (wheel > 0.01f) requestedSlot = (selectedHotbarSlot + 2) % 3;
+        else if (wheel < -0.01f) requestedSlot = (selectedHotbarSlot + 1) % 3;
 
         if (requestedSlot != selectedHotbarSlot)
         {
@@ -204,7 +204,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     {
         const float slotSize = 68f;
         const float gap = 7f;
-        float totalWidth = slotSize * 4f + gap * 3f;
+        float totalWidth = slotSize * 3f + gap * 2f;
         float x = (Screen.width - totalWidth) * 0.5f;
         float y = Screen.height - 82f;
 
@@ -219,8 +219,8 @@ public sealed class PrototypePlayer : MonoBehaviour
             hotbarSelectedStyle.normal.textColor = Color.white;
         }
 
-        string[] labels = { "1", "2\nПістолет\nобдувки", "3\nЛійка\nдля масла", "4\nЛопата\nдля стружки" };
-        for (int i = 0; i < 4; i++)
+        string[] labels = { "1\nРуки", "2\nПістолет\nобдувки", "3\nЛійка\nдля масла" };
+        for (int i = 0; i < 3; i++)
         {
             Rect rect = new Rect(x + i * (slotSize + gap), y, slotSize, slotSize);
             GUI.Box(rect, labels[i], i == selectedHotbarSlot ? hotbarSelectedStyle : hotbarStyle);
@@ -267,16 +267,6 @@ public sealed class PrototypePlayer : MonoBehaviour
                 new Vector3(0.2f, 0.08f, 0.2f), new Color(0.72f, 0.74f, 0.77f),
                 Quaternion.identity);
         }
-        else
-        {
-            CreateToolPart(heldToolVisual.transform, PrimitiveType.Cube,
-                "Shovel Blade", new Vector3(0f, 0.044f, 0.31f),
-                new Vector3(0.2f, 0.035f, 0.22f), new Color(0.55f, 0.58f, 0.62f),
-                Quaternion.identity);
-            CreateToolPart(heldToolVisual.transform, PrimitiveType.Cylinder,
-                "Shovel Handle", new Vector3(0f, 0.04f, 0.02f),
-                new Vector3(0.035f, 0.25f, 0.035f), new Color(0.34f, 0.22f, 0.12f),
-                Quaternion.Euler(90f, 0f, 0f));
         }
     }
 
@@ -387,6 +377,16 @@ public sealed class PrototypePlayer : MonoBehaviour
     {
         if (Input.GetMouseButtonDown(0))
         {
+            if (selectedHotbarSlot == 0 && Physics.Raycast(new Ray(playerCamera.position, playerCamera.forward), out RaycastHit binHit, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                PrototypeChipBin targetBin = binHit.collider.GetComponentInParent<PrototypeChipBin>();
+                if (targetBin != null && targetBin.BeginManualMove())
+                {
+                    heldChipBin = targetBin;
+                    ShowInteractionMessage("Тягни контейнер щонайменше на 5 метрів і відпусти ЛКМ.");
+                    return;
+                }
+            }
             Ray startRay = new Ray(playerCamera.position, playerCamera.forward);
             if (Physics.Raycast(startRay, out RaycastHit startHit, 8f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
@@ -418,6 +418,21 @@ public sealed class PrototypePlayer : MonoBehaviour
             }
 
             TryInteract();
+        }
+
+        if (heldChipBin != null)
+        {
+            if (!Input.GetMouseButton(0))
+            {
+                bool requested = heldChipBin.EndManualMove();
+                ShowInteractionMessage(requested ? "Контейнер переміщено. Навантажувач прибуде через 30 секунд." : "Контейнер потрібно відсунути щонайменше на 5 метрів.");
+                heldChipBin = null;
+                return;
+            }
+            Vector3 target = playerCamera.position + playerCamera.forward * 3f;
+            target.y = heldChipBin.transform.position.y;
+            heldChipBin.MoveManually(target);
+            return;
         }
 
         if (heldAirBlowWheel != null)
@@ -508,18 +523,6 @@ public sealed class PrototypePlayer : MonoBehaviour
                     : "Бачок уже повний.");
             else
                 ShowInteractionMessage("Наведися на бачок для заправки масла.");
-            return;
-        }
-
-        if (selectedHotbarSlot == 3)
-        {
-            if (chipBin != null)
-            {
-                chipBin.Clear();
-                ShowInteractionMessage("Контейнер зі стружкою очищено.");
-            }
-            else
-                ShowInteractionMessage("Наведися на контейнер зі стружкою.");
             return;
         }
 
