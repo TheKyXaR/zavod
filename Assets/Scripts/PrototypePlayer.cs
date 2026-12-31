@@ -81,7 +81,7 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         GameObject cameraObject = new GameObject("PlayerCamera");
         cameraObject.transform.SetParent(player.transform, false);
-        cameraObject.transform.localPosition = new Vector3(0f, 1.6f, 0f);
+        cameraObject.transform.localPosition = new Vector3(0f, 1.4f, 0f);
         cameraObject.tag = "MainCamera";
         cameraObject.AddComponent<Camera>();
         cameraObject.AddComponent<AudioListener>();
@@ -923,7 +923,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         switch (cameraMode)
         {
             case 0: // First person
-                playerCamera.localPosition = new Vector3(0f, 1.6f, 0f);
+                playerCamera.localPosition = new Vector3(0f, 1.4f, 0f);
                 playerCamera.localRotation = Quaternion.Euler(pitch, 0f, 0f);
                 ShowInteractionMessage("Камера: від першої особи");
                 break;
