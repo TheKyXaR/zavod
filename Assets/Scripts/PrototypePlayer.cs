@@ -14,6 +14,8 @@ public sealed class PrototypePlayer : MonoBehaviour
     private bool heldWheelProcessed;
     private bool heldWheelDefective;
     private int heldWheelMachineAttempts;
+    private string heldWheelType = "212";
+    private bool heldWheelFlipped;
     private bool isPaused;
 
     private const float WalkSpeed = 5f;
@@ -87,7 +89,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     private void Update()
     {
         // The note window owns mouse and keyboard input while it is open.
-        if (MachineNoteBoard.IsWindowOpen)
+        if (MachineNoteBoard.IsWindowOpen || PrototypeMachineSettingsBoard.IsWindowOpen)
             return;
 
         if (Input.GetKeyDown(KeyCode.Escape))
@@ -98,6 +100,9 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         if (isPaused)
             return;
+
+        if (heldWheel != null && Input.GetKeyDown(KeyCode.R))
+            FlipHeldWheel();
 
         Look();
         Move();
@@ -155,6 +160,13 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (!Physics.Raycast(ray, out RaycastHit hit, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             return;
 
+        PrototypeMachineSettingsBoard settingsBoard = hit.collider.GetComponentInParent<PrototypeMachineSettingsBoard>();
+        if (settingsBoard != null)
+        {
+            settingsBoard.Open();
+            return;
+        }
+
         MachineNoteBoard noteBoard = hit.collider.GetComponentInParent<MachineNoteBoard>();
         if (noteBoard != null)
         {
@@ -183,15 +195,16 @@ public sealed class PrototypePlayer : MonoBehaviour
             else if (pallet != null)
             {
                 PrototypePalletInventory inventory = pallet.GetComponent<PrototypePalletInventory>();
-                if (inventory != null && inventory.TryTakeWheel())
-                    CreateHeldWheel(false);
+                if (inventory != null && inventory.TryTakeWheel(out string wheelType))
+                    CreateHeldWheel(false, wheelType);
             }
             else if (machine != null && machine.IsComplete)
             {
                 bool defective = machine.IsDefective;
                 int attempts = machine.MachineAttempts;
+                string wheelType = machine.WheelType;
                 machine.TakeProcessedWheel();
-                CreateHeldWheel(true);
+                CreateHeldWheel(true, wheelType);
                 heldWheelMachineAttempts = attempts;
                 heldWheelDefective = defective;
                 if (defective)
@@ -237,13 +250,14 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (machine != null && machine.CanAcceptWheel)
         {
             heldWheelMachineAttempts++;
-            bool becomesDefective = heldWheelMachineAttempts >= 4;
-            machine.StartWork(heldWheelMachineAttempts);
+            machine.StartWork(heldWheelMachineAttempts, heldWheelType);
             Destroy(heldWheel);
             heldWheel = null;
             heldWheelProcessed = false;
             heldWheelDefective = false;
-            Debug.Log("Zavod: wheel installed. Machine cycle " + heldWheelMachineAttempts + " started.");
+            Debug.Log("Zavod: wheel " + heldWheelType + " installed. CNC attempt " + heldWheelMachineAttempts + " started.");
+            heldWheelType = "212";
+            heldWheelFlipped = false;
         }
     }
 
@@ -264,11 +278,12 @@ public sealed class PrototypePlayer : MonoBehaviour
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
 
         PrototypeLooseWheel looseWheel = placedWheel.AddComponent<PrototypeLooseWheel>();
-        looseWheel.Initialize(heldWheelProcessed, heldWheelDefective, heldWheelMachineAttempts);
+        looseWheel.Initialize(heldWheelProcessed, heldWheelDefective, heldWheelMachineAttempts, heldWheelType);
 
         heldWheel = null;
         heldWheelProcessed = false;
         heldWheelDefective = false;
+        heldWheelFlipped = false;
         Debug.Log("Zavod: wheel placed on the floor workspace.");
     }
 
@@ -289,11 +304,12 @@ public sealed class PrototypePlayer : MonoBehaviour
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
 
         PrototypeLooseWheel loose = placedWheel.AddComponent<PrototypeLooseWheel>();
-        loose.Initialize(heldWheelProcessed, heldWheelDefective, heldWheelMachineAttempts);
+        loose.Initialize(heldWheelProcessed, heldWheelDefective, heldWheelMachineAttempts, heldWheelType);
 
         heldWheel = null;
         heldWheelProcessed = false;
         heldWheelDefective = false;
+        heldWheelFlipped = false;
         Debug.Log("Zavod: wheel stacked on another wheel.");
     }
 
@@ -305,6 +321,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         bool processed = looseWheel.IsProcessed;
         bool defective = looseWheel.IsDefective;
         int attempts = looseWheel.MachineAttempts;
+        string wheelType = looseWheel.WheelType;
         GameObject wheelObject = looseWheel.gameObject;
         looseWheel.PickUp(
             playerCamera,
@@ -315,6 +332,8 @@ public sealed class PrototypePlayer : MonoBehaviour
         heldWheelProcessed = processed;
         heldWheelDefective = defective;
         heldWheelMachineAttempts = attempts;
+        heldWheelType = wheelType;
+        heldWheelFlipped = false;
     }
 
     private void PlaceProcessedWheelOnRollers(RaycastHit hit)
@@ -336,12 +355,13 @@ public sealed class PrototypePlayer : MonoBehaviour
         BoxCollider wheelCollider = placedWheel.AddComponent<BoxCollider>();
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
         PrototypeRollerWheel rollerWheel = placedWheel.AddComponent<PrototypeRollerWheel>();
-        rollerWheel.BeginProcessing(hit.collider.bounds, transform, wheelBody, heldWheelMachineAttempts);
+        rollerWheel.BeginProcessing(hit.collider.bounds, transform, wheelBody, heldWheelMachineAttempts, heldWheelType);
 
         heldWheel = null;
         heldWheelProcessed = false;
         heldWheelDefective = false;
-        Debug.Log("Zavod: wheel placed on the rollers. Processing started for 3 seconds.");
+        heldWheelFlipped = false;
+        Debug.Log("Zavod: wheel " + heldWheelType + " placed on the rollers. Processing started for 3 seconds.");
     }
 
     private void PlaceDefectiveWheelOnPlate(RaycastHit hit)
@@ -375,6 +395,7 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         GameObject wheelObject = rollerWheel.gameObject;
         int attempts = rollerWheel.MachineAttempts;
+        string wheelType = rollerWheel.WheelType;
         rollerWheel.PickUp(
             playerCamera,
             new Vector3(0.42f, -0.32f, 0.75f),
@@ -383,9 +404,11 @@ public sealed class PrototypePlayer : MonoBehaviour
         heldWheel = wheelObject;
         heldWheelProcessed = false;
         heldWheelMachineAttempts = attempts;
+        heldWheelType = wheelType;
+        heldWheelFlipped = false;
     }
 
-    private void CreateHeldWheel(bool processed)
+    private void CreateHeldWheel(bool processed, string wheelType)
     {
         if (heldWheel != null || playerCamera == null)
             return;
@@ -419,10 +442,34 @@ public sealed class PrototypePlayer : MonoBehaviour
             RemoveCollider(processedFace);
         }
 
+        WheelTypeUtility.CreateLabel(
+            wheelRoot.transform,
+            "Wheel Type Reverse Marking",
+            WheelTypeUtility.IsValid(wheelType) ? wheelType : "212",
+            new Vector3(0f, -0.116f, 0f),
+            new Vector3(90f, 0f, 0f),
+            100,
+            Color.white,
+            0.1f);
+
         heldWheel = wheelRoot;
         heldWheelProcessed = processed;
         heldWheelDefective = false;
         heldWheelMachineAttempts = 0;
+        heldWheelType = WheelTypeUtility.IsValid(wheelType) ? wheelType : "212";
+        heldWheelFlipped = false;
+    }
+
+    private void FlipHeldWheel()
+    {
+        if (heldWheel == null)
+            return;
+
+        heldWheelFlipped = !heldWheelFlipped;
+        Quaternion baseRotation = Quaternion.Euler(0f, 0f, 90f);
+        heldWheel.transform.localRotation = baseRotation *
+            Quaternion.Euler(heldWheelFlipped ? 180f : 0f, 0f, 0f);
+        Debug.Log("Zavod: wheel reverse marking " + (heldWheelFlipped ? "shown" : "hidden") + ".");
     }
 
     private static void SetObjectColor(GameObject target, Color color)
