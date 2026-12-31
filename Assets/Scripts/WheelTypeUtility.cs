@@ -60,11 +60,12 @@ public static class WheelTypeUtility
         Renderer labelRenderer = label.GetComponent<Renderer>();
         if (labelRenderer == null || label.font == null) return;
 
-        Shader depthTestShader = Shader.Find("Unlit/Transparent");
+        Shader depthTestShader = Shader.Find("Zavod/WorldTextDepthTest");
         if (depthTestShader == null)
-            depthTestShader = Shader.Find("Sprites/Default");
-        if (depthTestShader == null)
+        {
+            Debug.LogError("Zavod: WorldTextDepthTest shader was not found. World labels cannot be rendered.");
             return;
+        }
 
         Material material = new Material(depthTestShader);
         material.mainTexture = label.font.material.mainTexture;
