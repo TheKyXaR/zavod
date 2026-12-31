@@ -43,9 +43,24 @@ public static class PrototypeDirector
         AddBlackGlasses(director.transform);
     }
 
+    private static Transform FindDeep(Transform root, string targetName)
+    {
+        if (root.name == targetName)
+            return root;
+
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform found = FindDeep(root.GetChild(i), targetName);
+            if (found != null)
+                return found;
+        }
+
+        return null;
+    }
+
     private static void AddBlackGlasses(Transform character)
     {
-        Transform head = character.Find("mixamorig:Head");
+        Transform head = FindDeep(character, "mixamorig:Head");
         if (head == null)
         {
             Debug.LogWarning("Zavod: Director head bone was not found; glasses were not added.");
