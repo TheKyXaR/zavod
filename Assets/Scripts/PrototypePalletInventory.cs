@@ -15,6 +15,9 @@ public sealed class PrototypePalletInventory : MonoBehaviour
 
     private float originalHeight;
     private float bottomY;
+    private Vector3 originalPosition;
+    private Vector3 originalScale;
+    private Quaternion originalRotation;
     private int wheelsTaken;
 
     public int WheelsRemaining => TotalWheels - wheelsTaken;
@@ -22,6 +25,9 @@ public sealed class PrototypePalletInventory : MonoBehaviour
     private void Awake()
     {
         originalHeight = transform.localScale.y;
+        originalScale = transform.localScale;
+        originalPosition = transform.position;
+        originalRotation = transform.rotation;
         bottomY = transform.position.y - originalHeight * 0.5f;
     }
 
@@ -34,9 +40,10 @@ public sealed class PrototypePalletInventory : MonoBehaviour
 
         if (wheelsTaken >= TotalWheels)
         {
-            Vector3 respawnPosition = transform.position;
-            Vector3 respawnScale = transform.localScale;
-            Quaternion respawnRotation = transform.rotation;
+            // Restore the pallet's original full-height transform, not its depleted transform.
+            Vector3 respawnPosition = originalPosition;
+            Vector3 respawnScale = originalScale;
+            Quaternion respawnRotation = originalRotation;
             string palletName = gameObject.name;
 
             Debug.Log("Zavod: pallet is empty. A new pallet will appear in 10 seconds.");
