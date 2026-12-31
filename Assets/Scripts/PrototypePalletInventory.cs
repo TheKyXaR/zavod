@@ -94,13 +94,16 @@ public sealed class PrototypePalletInventory : MonoBehaviour
         PalletWheelTypeLabel label = GetComponent<PalletWheelTypeLabel>();
         if (label == null)
             label = gameObject.AddComponent<PalletWheelTypeLabel>();
-        bool positiveZFace = gameObject.name.EndsWith("1");
+
+        // The pallets sit on opposite Z sides of the work area:
+        // pallet 1 faces outward toward -Z, pallet 2 toward +Z.
+        bool positiveZFace = !gameObject.name.EndsWith("1");
         label.SetText(wheelType, positiveZFace);
     }
 }
 
 /// <summary>
-/// Keeps the wheel type readable on the pallet's front face while the pallet changes height.
+/// Keeps the wheel type readable on the pallet's outward-facing side.
 /// </summary>
 public sealed class PalletWheelTypeLabel : MonoBehaviour
 {
@@ -120,7 +123,7 @@ public sealed class PalletWheelTypeLabel : MonoBehaviour
                 textMesh = label.AddComponent<TextMesh>();
                 textMesh.anchor = TextAnchor.MiddleCenter;
                 textMesh.alignment = TextAlignment.Center;
-                textMesh.fontSize = 100;
+                textMesh.fontSize = 72;
                 textMesh.characterSize = 0.1f;
                 textMesh.color = Color.white;
             }
@@ -136,9 +139,9 @@ public sealed class PalletWheelTypeLabel : MonoBehaviour
         if (textMesh == null) return;
         Vector3 scale = transform.lossyScale;
         textMesh.transform.localScale = new Vector3(
-            1.8f / Mathf.Max(0.001f, scale.x),
-            1.8f / Mathf.Max(0.001f, scale.y),
-            1.8f / Mathf.Max(0.001f, scale.z));
+            0.75f / Mathf.Max(0.001f, scale.x),
+            0.75f / Mathf.Max(0.001f, scale.y),
+            0.75f / Mathf.Max(0.001f, scale.z));
     }
 }
 
