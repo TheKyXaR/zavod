@@ -11,6 +11,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     private float pitch;
     private float verticalVelocity;
     private GameObject heldWheel;
+    private GameObject heldOilFunnel;
     private bool heldWheelProcessed;
     private bool heldWheelDefective;
     private int heldWheelMachineAttempts;
@@ -109,7 +110,10 @@ public sealed class PrototypePlayer : MonoBehaviour
         Move();
 
         if (Cursor.lockState == CursorLockMode.Locked)
+        {
             HandleLeftMouse();
+            HandleRightMouse();
+        }
     }
 
     private void UpdateHeldWheelFlip()
@@ -170,6 +174,24 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         if (GUI.Button(new Rect(panel.x + 145f, panel.y + 145f, 150f, 30f), "Продовжити"))
             SetPaused(false);
+    }
+
+    private void HandleRightMouse()
+    {
+        if (!Input.GetMouseButtonDown(1) || playerCamera == null)
+            return;
+
+        Ray ray = new Ray(playerCamera.position, playerCamera.forward);
+        if (Physics.Raycast(ray, out RaycastHit hit, 8f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            PrototypeChipBin bin = hit.collider.GetComponentInParent<PrototypeChipBin>();
+            if (bin != null)
+            {
+                bin.Clear();
+                Debug.Log("Zavod: metal chip bin emptied.");
+            }
+        }
     }
 
     private void HandleLeftMouse()
@@ -236,6 +258,30 @@ public sealed class PrototypePlayer : MonoBehaviour
         Ray ray = new Ray(playerCamera.position, playerCamera.forward);
         if (!Physics.Raycast(ray, out RaycastHit hit, 8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             return;
+
+        PrototypeOilTank oilTank = hit.collider.GetComponentInParent<PrototypeOilTank>();
+        PrototypeOilFunnel funnel = hit.collider.GetComponentInParent<PrototypeOilFunnel>();
+
+        if (heldOilFunnel != null)
+        {
+            if (oilTank != null && oilTank.Refill())
+            {
+                Destroy(heldOilFunnel);
+                heldOilFunnel = null;
+                Debug.Log("Zavod: machine oil tank refilled.");
+            }
+            return;
+        }
+
+        if (heldWheel == null && funnel != null)
+        {
+            heldOilFunnel = funnel.gameObject;
+            Destroy(funnel);
+            heldOilFunnel.transform.SetParent(playerCamera, false);
+            heldOilFunnel.transform.localPosition = new Vector3(0.38f, -0.28f, 0.62f);
+            heldOilFunnel.transform.localRotation = Quaternion.Euler(0f, 0f, 20f);
+            return;
+        }
 
         PrototypeMachineSettingsBoard settingsBoard = hit.collider.GetComponentInParent<PrototypeMachineSettingsBoard>();
         if (settingsBoard != null)
