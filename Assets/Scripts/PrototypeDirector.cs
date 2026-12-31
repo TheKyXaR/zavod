@@ -1,26 +1,27 @@
 using UnityEngine;
 
 /// <summary>
-/// Factory director periodically walks up to the player, pauses, then returns to his post.
+/// Factory director periodically walks to an observation point near the player's workplace, watches, then returns.
 /// </summary>
 public sealed class PrototypeDirectorBehaviour : MonoBehaviour
 {
     private Transform player;
     private Animator animator;
     private Vector3 homePosition;
-    private Vector3 approachDirection;
+    private Vector3 workplacePosition;
+    private Vector3 observationPosition;
     private int state; // 0 wait, 1 approach, 2 pause, 3 retreat
     private float stateTimer;
 
     private const float WalkSpeed = 1.65f;
-    private const float StopDistance = 2.25f;
+    private const float WorkplaceDistance = 10f;
     private const float PauseNearPlayer = 2.5f;
     private const float PauseAtPost = 5f;
     private const float TurnSpeed = 6f;
 
     private void Start()
     {
-        homePosition = transform.position;
+        Vector3 originalPost = transform.position;
         animator = GetComponent<Animator>();
         if (animator != null)
         {
@@ -34,9 +35,28 @@ public sealed class PrototypeDirectorBehaviour : MonoBehaviour
         if (playerController != null)
         {
             player = playerController.transform;
-            Vector3 away = transform.position - player.position;
-            away.y = 0f;
-            approachDirection = away.sqrMagnitude > 0.001f ? away.normalized : -transform.forward;
+            workplacePosition = player.position;
+            workplacePosition.y = originalPost.y;
+
+            // Move the director's permanent post halfway closer to the player's workplace.
+            homePosition = Vector3.Lerp(originalPost, workplacePosition, 0.5f);
+            transform.position = homePosition;
+
+            Vector3 fromWorkplace = homePosition - workplacePosition;
+            fromWorkplace.y = 0f;
+            Vector3 direction = fromWorkplace.sqrMagnitude > 0.001f
+                ? fromWorkplace.normalized
+                : -transform.forward;
+
+            // The director stops about 10 metres from the workplace, not beside the player.
+            observationPosition = workplacePosition + direction * WorkplaceDistance;
+            observationPosition.y = homePosition.y;
+        }
+        else
+        {
+            homePosition = originalPost;
+            workplacePosition = homePosition;
+            observationPosition = homePosition;
         }
 
         state = 0;
@@ -65,11 +85,9 @@ public sealed class PrototypeDirectorBehaviour : MonoBehaviour
 
             case 1:
             {
-                Vector3 target = player.position + approachDirection * StopDistance;
-                target.y = homePosition.y;
-                MoveTowards(target);
+                MoveTowards(observationPosition);
                 FaceTowards(player.position);
-                if (HorizontalDistance(transform.position, target) <= 0.12f)
+                if (HorizontalDistance(transform.position, observationPosition) <= 0.12f)
                 {
                     state = 2;
                     stateTimer = PauseNearPlayer;
@@ -88,7 +106,7 @@ public sealed class PrototypeDirectorBehaviour : MonoBehaviour
 
             case 3:
                 MoveTowards(homePosition);
-                FaceTowards(homePosition + approachDirection);
+                FaceTowards(homePosition + (homePosition - workplacePosition));
                 if (HorizontalDistance(transform.position, homePosition) <= 0.12f)
                 {
                     transform.position = homePosition;
