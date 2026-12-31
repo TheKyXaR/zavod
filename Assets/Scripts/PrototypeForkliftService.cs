@@ -21,6 +21,7 @@ public sealed class PrototypeForkliftService : MonoBehaviour
     private JobState state;
     private float timer;
     private Vector3 servicePosition;
+    private Vector3 serviceDirection;
     private Vector3 forkBaseLocalPosition;
     private bool hasForkBasePosition;
 
@@ -65,7 +66,11 @@ public sealed class PrototypeForkliftService : MonoBehaviour
                 break;
 
             case JobState.DrivingToBin:
-                Vector3 pickupPoint = activeBin.transform.position - forklift.transform.forward * 1.7f;
+                Vector3 pickupDirection = activeBin.transform.position - activeBin.HomePosition;
+                pickupDirection.y = 0f;
+                if (pickupDirection.sqrMagnitude < 0.01f) pickupDirection = forklift.transform.forward;
+                pickupDirection.Normalize();
+                Vector3 pickupPoint = activeBin.transform.position - pickupDirection * 1.7f;
                 pickupPoint.y = forklift.transform.position.y;
                 DriveTowards(pickupPoint);
                 if (HorizontalDistance(forklift.transform.position, pickupPoint) <= ArrivalDistance)
@@ -96,7 +101,7 @@ public sealed class PrototypeForkliftService : MonoBehaviour
                 break;
 
             case JobState.Returning:
-                Vector3 returnPoint = activeBin.HomePosition - forklift.transform.forward * 1.7f;
+                Vector3 returnPoint = activeBin.HomePosition + serviceDirection * 1.7f;
                 returnPoint.y = forklift.transform.position.y;
                 DriveTowards(returnPoint);
                 if (HorizontalDistance(forklift.transform.position, returnPoint) <= ArrivalDistance)
@@ -173,11 +178,12 @@ public sealed class PrototypeForkliftService : MonoBehaviour
         activeBin.SetServicing(true);
         Transform parent = forkPlatform != null ? forkPlatform : forklift.transform;
         activeBin.transform.SetParent(parent, true);
-        activeBin.transform.position = parent.position + forklift.transform.forward * 1.55f + Vector3.up * 0.9f;
+        activeBin.transform.position = parent.position + forklift.transform.forward * 1.55f + Vector3.up * 1.1f;
         activeBin.transform.rotation = Quaternion.Euler(0f, forklift.transform.eulerAngles.y, 0f);
 
         if (away.sqrMagnitude < 0.01f) away = -forklift.transform.forward;
-        servicePosition = activeBin.HomePosition + away.normalized * ServiceDistance;
+        serviceDirection = away.normalized;
+        servicePosition = activeBin.HomePosition + serviceDirection * ServiceDistance;
         servicePosition.y = forklift.transform.position.y;
         state = JobState.DrivingToService;
     }
