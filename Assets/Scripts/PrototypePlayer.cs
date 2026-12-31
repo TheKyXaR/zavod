@@ -11,7 +11,6 @@ public sealed class PrototypePlayer : MonoBehaviour
     private float pitch;
     private float verticalVelocity;
     private GameObject heldWheel;
-    private GameObject heldOilFunnel;
     private bool heldWheelProcessed;
     private bool heldWheelDefective;
     private int heldWheelMachineAttempts;
@@ -23,6 +22,12 @@ public sealed class PrototypePlayer : MonoBehaviour
     private float machineStartHoldTime;
     private const float MachineStartHoldDuration = 3f;
     private static Texture2D holdRingTexture;
+    private int selectedHotbarSlot = 0;
+    private GameObject heldToolVisual;
+    private string interactionMessage = "";
+    private float interactionMessageUntil;
+    private static GUIStyle hotbarStyle;
+    private static GUIStyle hotbarSelectedStyle;
 
     private const float WalkSpeed = 5f;
     private const float RunSpeed = 8f;
@@ -87,6 +92,7 @@ public sealed class PrototypePlayer : MonoBehaviour
     {
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
+        RefreshHeldToolVisual();
     }
 
     private void Update()
@@ -106,6 +112,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (heldWheel != null)
             UpdateHeldWheelFlip();
 
+        HandleHotbarSelection();
         Look();
         Move();
 
@@ -114,6 +121,123 @@ public sealed class PrototypePlayer : MonoBehaviour
             HandleLeftMouse();
             HandleRightMouse();
         }
+    }
+
+    private void HandleHotbarSelection()
+    {
+        int requestedSlot = selectedHotbarSlot;
+        if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) requestedSlot = 0;
+        if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2)) requestedSlot = 1;
+        if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)) requestedSlot = 2;
+
+        float wheel = Input.GetAxis("Mouse ScrollWheel");
+        if (wheel > 0.01f) requestedSlot = (selectedHotbarSlot + 2) % 3;
+        else if (wheel < -0.01f) requestedSlot = (selectedHotbarSlot + 1) % 3;
+
+        if (requestedSlot != selectedHotbarSlot)
+        {
+            selectedHotbarSlot = requestedSlot;
+            RefreshHeldToolVisual();
+        }
+    }
+
+    private void DrawHotbar()
+    {
+        const float slotSize = 68f;
+        const float gap = 7f;
+        float totalWidth = slotSize * 3f + gap * 2f;
+        float x = (Screen.width - totalWidth) * 0.5f;
+        float y = Screen.height - 82f;
+
+        if (hotbarStyle == null)
+        {
+            hotbarStyle = new GUIStyle(GUI.skin.box);
+            hotbarStyle.alignment = TextAnchor.MiddleCenter;
+            hotbarStyle.fontSize = 11;
+            hotbarStyle.wordWrap = true;
+            hotbarSelectedStyle = new GUIStyle(hotbarStyle);
+            hotbarSelectedStyle.normal.background = MakeTexture(new Color(0.25f, 0.42f, 0.65f, 0.95f));
+            hotbarSelectedStyle.normal.textColor = Color.white;
+        }
+
+        string[] labels = { "1\nПістолет\nобдувки", "2\nЛійка\nдля масла", "3\nЛопата\nдля стружки" };
+        for (int i = 0; i < 3; i++)
+        {
+            Rect rect = new Rect(x + i * (slotSize + gap), y, slotSize, slotSize);
+            GUI.Box(rect, labels[i], i == selectedHotbarSlot ? hotbarSelectedStyle : hotbarStyle);
+        }
+    }
+
+    private static Texture2D MakeTexture(Color color)
+    {
+        Texture2D texture = new Texture2D(1, 1);
+        texture.SetPixel(0, 0, color);
+        texture.Apply();
+        return texture;
+    }
+
+    private void RefreshHeldToolVisual()
+    {
+        if (heldToolVisual != null) Destroy(heldToolVisual);
+        if (playerCamera == null || heldWheel != null) return;
+
+        heldToolVisual = new GameObject("Held Tool Visual");
+        heldToolVisual.transform.SetParent(playerCamera, false);
+        heldToolVisual.transform.localPosition = new Vector3(0.42f, -0.34f, 0.72f);
+        heldToolVisual.transform.localRotation = Quaternion.identity;
+
+        if (selectedHotbarSlot == 0)
+        {
+            CreateToolPart(heldToolVisual.transform, PrimitiveType.Cylinder,
+                "Air Gun Barrel", new Vector3(0f, 0f, 0.18f),
+                new Vector3(0.045f, 0.22f, 0.045f), new Color(0.55f, 0.58f, 0.62f),
+                Quaternion.Euler(90f, 0f, 0f));
+            CreateToolPart(heldToolVisual.transform, PrimitiveType.Cube,
+                "Air Gun Grip", new Vector3(0f, -0.13f, 0.02f),
+                new Vector3(0.09f, 0.2f, 0.11f), new Color(0.16f, 0.18f, 0.2f),
+                Quaternion.identity);
+        }
+        else if (selectedHotbarSlot == 1)
+        {
+            CreateToolPart(heldToolVisual.transform, PrimitiveType.Cylinder,
+                "Oil Funnel Stem", new Vector3(0f, 0f, 0.08f),
+                new Vector3(0.055f, 0.2f, 0.055f), new Color(0.72f, 0.74f, 0.77f),
+                Quaternion.Euler(90f, 0f, 0f));
+            CreateToolPart(heldToolVisual.transform, PrimitiveType.Cylinder,
+                "Oil Funnel Bowl", new Vector3(0f, 0.12f, 0.08f),
+                new Vector3(0.2f, 0.08f, 0.2f), new Color(0.72f, 0.74f, 0.77f),
+                Quaternion.identity);
+        }
+        else
+        {
+            CreateToolPart(heldToolVisual.transform, PrimitiveType.Cube,
+                "Shovel Blade", new Vector3(0f, -0.12f, 0.13f),
+                new Vector3(0.2f, 0.035f, 0.22f), new Color(0.55f, 0.58f, 0.62f),
+                Quaternion.identity);
+            CreateToolPart(heldToolVisual.transform, PrimitiveType.Cylinder,
+                "Shovel Handle", new Vector3(0f, 0.04f, 0.02f),
+                new Vector3(0.035f, 0.25f, 0.035f), new Color(0.34f, 0.22f, 0.12f),
+                Quaternion.Euler(90f, 0f, 0f));
+        }
+    }
+
+    private static void CreateToolPart(Transform parent, PrimitiveType type, string partName,
+        Vector3 localPosition, Vector3 localScale, Color color, Quaternion localRotation)
+    {
+        GameObject part = GameObject.CreatePrimitive(type);
+        part.name = partName;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = localScale;
+        part.transform.localRotation = localRotation;
+        SetObjectColor(part, color);
+        RemoveCollider(part);
+    }
+
+    private void ShowInteractionMessage(string message)
+    {
+        interactionMessage = message;
+        interactionMessageUntil = Time.unscaledTime + 2.5f;
     }
 
     private void UpdateHeldWheelFlip()
@@ -147,6 +271,17 @@ public sealed class PrototypePlayer : MonoBehaviour
                 (Screen.height - ringSize) * 0.5f, ringSize, ringSize), holdRingTexture);
         }
 
+        DrawHotbar();
+        if (Time.unscaledTime < interactionMessageUntil)
+        {
+            GUIStyle messageStyle = new GUIStyle(GUI.skin.box);
+            messageStyle.fontSize = 15;
+            messageStyle.alignment = TextAnchor.MiddleCenter;
+            messageStyle.wordWrap = true;
+            GUI.Box(new Rect(Screen.width * 0.5f - 230f, Screen.height - 118f, 460f, 42f),
+                interactionMessage, messageStyle);
+        }
+
         if (!isPaused)
             return;
 
@@ -174,24 +309,6 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         if (GUI.Button(new Rect(panel.x + 145f, panel.y + 145f, 150f, 30f), "Продовжити"))
             SetPaused(false);
-    }
-
-    private void HandleRightMouse()
-    {
-        if (!Input.GetMouseButtonDown(1) || playerCamera == null)
-            return;
-
-        Ray ray = new Ray(playerCamera.position, playerCamera.forward);
-        if (Physics.Raycast(ray, out RaycastHit hit, 8f,
-            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-        {
-            PrototypeChipBin bin = hit.collider.GetComponentInParent<PrototypeChipBin>();
-            if (bin != null)
-            {
-                bin.Clear();
-                Debug.Log("Zavod: metal chip bin emptied.");
-            }
-        }
     }
 
     private void HandleLeftMouse()
@@ -260,26 +377,28 @@ public sealed class PrototypePlayer : MonoBehaviour
             return;
 
         PrototypeOilTank oilTank = hit.collider.GetComponentInParent<PrototypeOilTank>();
-        PrototypeOilFunnel funnel = hit.collider.GetComponentInParent<PrototypeOilFunnel>();
+        PrototypeChipBin chipBin = hit.collider.GetComponentInParent<PrototypeChipBin>();
 
-        if (heldOilFunnel != null)
+        if (selectedHotbarSlot == 1)
         {
-            if (oilTank != null && oilTank.Refill())
-            {
-                Destroy(heldOilFunnel);
-                heldOilFunnel = null;
-                Debug.Log("Zavod: machine oil tank refilled.");
-            }
+            if (oilTank != null)
+                ShowInteractionMessage(oilTank.Refill()
+                    ? "Бачок заправлено: 100%."
+                    : "Бачок уже повний.");
+            else
+                ShowInteractionMessage("Наведися на бачок для заправки масла.");
             return;
         }
 
-        if (heldWheel == null && funnel != null)
+        if (selectedHotbarSlot == 2)
         {
-            heldOilFunnel = funnel.gameObject;
-            Destroy(funnel);
-            heldOilFunnel.transform.SetParent(playerCamera, false);
-            heldOilFunnel.transform.localPosition = new Vector3(0.38f, -0.28f, 0.62f);
-            heldOilFunnel.transform.localRotation = Quaternion.Euler(0f, 0f, 20f);
+            if (chipBin != null)
+            {
+                chipBin.Clear();
+                ShowInteractionMessage("Контейнер зі стружкою очищено.");
+            }
+            else
+                ShowInteractionMessage("Наведися на контейнер зі стружкою.");
             return;
         }
 
@@ -414,6 +533,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             targetMachine.SetMountedWheelVisual(mountedVisual);
 
             heldWheel = null;
+            RefreshHeldToolVisual();
             heldWheelProcessed = false;
             heldWheelDefective = false;
             Debug.Log("Zavod: wheel " + heldWheelType + " / " + heldWheelKokile +
@@ -445,6 +565,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         looseWheel.Initialize(heldWheelProcessed, heldWheelDefective, heldWheelMachineAttempts, heldWheelType, heldWheelKokile);
 
         heldWheel = null;
+        if (heldToolVisual != null) heldToolVisual.SetActive(true);
         heldWheelProcessed = false;
         heldWheelDefective = false;
         heldWheelFlipAmount = 0f;
@@ -622,6 +743,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         if (wheelTypeLabel != null)
             wheelTypeLabel.transform.localScale = new Vector3(0.28f, 0.28f, 0.28f);
 
+        if (heldToolVisual != null) heldToolVisual.SetActive(false);
         heldWheel = wheelRoot;
         heldWheelProcessed = processed;
         heldWheelDefective = false;
