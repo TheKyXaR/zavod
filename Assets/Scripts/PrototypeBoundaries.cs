@@ -317,30 +317,38 @@ public static class PrototypeBoundaries
 
     private static void CreateOilTanks(GameObject north, GameObject south)
     {
-        CreateOilTank(north, "North Machine Oil Tank", new Vector3(-1.45f, -1.75f, -0.25f));
-        CreateOilTank(south, "South Machine Oil Tank", new Vector3(1.45f, -1.75f, 0.25f));
+        // Tanks sit outside the rear face, beside the chip bins, at floor level.
+        // Positions are world-sized offsets converted from the machine's local orientation.
+        CreateOilTank(north, "North Machine Oil Tank", new Vector3(0.34f, -0.25f, 1.48f));
+        CreateOilTank(south, "South Machine Oil Tank", new Vector3(-0.34f, -0.25f, -1.48f));
     }
 
     private static void CreateOilTank(GameObject machine, string tankName, Vector3 localPosition)
     {
-        if (GameObject.Find(tankName) != null) return;
+        Vector3 worldPosition = machine.transform.TransformPoint(localPosition);
+        GameObject tank = GameObject.Find(tankName);
+        if (tank == null)
+            tank = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
 
-        GameObject tank = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         tank.name = tankName;
-        tank.transform.SetParent(machine.transform, false);
-        tank.transform.localPosition = localPosition;
-        tank.transform.localRotation = Quaternion.identity;
+        tank.transform.SetParent(null, true);
+        tank.transform.position = worldPosition;
+        tank.transform.rotation = Quaternion.identity;
         tank.transform.localScale = new Vector3(0.42f, 0.62f, 0.42f);
         SetRuntimeColor(tank, new Color(0.24f, 0.27f, 0.3f));
 
-        GameObject cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        GameObject cap = GameObject.Find(tankName + " Cap");
+        if (cap == null)
+            cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         cap.name = tankName + " Cap";
         cap.transform.SetParent(tank.transform, false);
         cap.transform.localPosition = new Vector3(0f, 0.9f, 0f);
         cap.transform.localScale = new Vector3(0.38f, 0.12f, 0.38f);
         SetRuntimeColor(cap, new Color(0.12f, 0.14f, 0.16f));
 
-        GameObject sightGlass = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        GameObject sightGlass = GameObject.Find(tankName + " Oil Level");
+        if (sightGlass == null)
+            sightGlass = GameObject.CreatePrimitive(PrimitiveType.Cube);
         sightGlass.name = tankName + " Oil Level";
         sightGlass.transform.SetParent(tank.transform, false);
         sightGlass.transform.localPosition = new Vector3(0f, 0f, 0.505f);
