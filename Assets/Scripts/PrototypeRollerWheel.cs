@@ -25,7 +25,7 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
     private Bounds rollersBounds;
     private Transform player;
     private int machineAttempts;
-    private string wheelType = "212";
+    private string wheelType = "Volvo|212";
     private string kokile = "К1";
 
     public static float GreenChancePercent { get; set; } = 50f;
@@ -41,7 +41,7 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
         player = playerTransform;
         wheelBody = bodyRenderer;
         machineAttempts = Mathf.Max(0, attempts);
-        wheelType = WheelTypeUtility.IsValid(type) ? type : "212";
+        wheelType = WheelTypeUtility.IsValid(type) ? type : "Volvo|212";
         kokile = WheelTypeUtility.IsValidKokile(wheelKokile) ? wheelKokile : "К1";
         StartCoroutine(ProcessWheel());
     }
