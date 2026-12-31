@@ -148,34 +148,28 @@ public static class PrototypeBoundaries
 
         root.AddComponent<PrototypeMachine>();
 
-        // The spindle and its head are created after the shell, matching the Inspector
-        // dimensions supplied by the user. The south machine mirrors the Z placement.
-        CreateMachineSpindle(root, machineName, faceDirection);
+        // Spindle coordinates are world-space Inspector values, not offsets from the machine.
+        // The second machine is mirrored across the world Y axis (X and Z are inverted).
+        CreateMachineSpindle(machineName, machineName == "Boundary South");
         return root;
     }
 
-    private static void CreateMachineSpindle(GameObject machine, string machineName, float faceDirection)
+    private static void CreateMachineSpindle(string machineName, bool mirrorAcrossY)
     {
-        // Flat spindle platform: Position X=-2.7, Y=2.717, Z=6.1;
-        // Rotation Z=-180; Scale=(1, 0.1, 1).
+        float mirror = mirrorAcrossY ? -1f : 1f;
+
+        // Platform: exact Inspector transform for the left machine.
         GameObject spindle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         spindle.name = machineName + " Wheel Spindle";
-        spindle.transform.position = new Vector3(
-            machine.transform.position.x - 2.7f,
-            2.717f,
-            machine.transform.position.z + faceDirection * 1.6f);
+        spindle.transform.position = new Vector3(-2.7f * mirror, 2.717f, 6.1f * mirror);
         spindle.transform.rotation = Quaternion.Euler(0f, 0f, -180f);
         spindle.transform.localScale = new Vector3(1f, 0.1f, 1f);
         SetRuntimeColor(spindle, new Color(0.32f, 0.35f, 0.39f));
 
-        // Central spindle head: Position X=-2.7, Y=2.91874, Z=6.1;
-        // Rotation Z=-180; Scale=(0.11, 0.32, 0.11).
+        // Spindle head: exact Inspector transform for the left machine.
         GameObject head = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         head.name = machineName + " Spindle Head";
-        head.transform.position = new Vector3(
-            machine.transform.position.x - 2.7f,
-            2.91874f,
-            machine.transform.position.z + faceDirection * 1.6f);
+        head.transform.position = new Vector3(-2.7f * mirror, 2.91874f, 6.1f * mirror);
         head.transform.rotation = Quaternion.Euler(0f, 0f, -180f);
         head.transform.localScale = new Vector3(0.11f, 0.32f, 0.11f);
         SetRuntimeColor(head, new Color(0.16f, 0.18f, 0.21f));
