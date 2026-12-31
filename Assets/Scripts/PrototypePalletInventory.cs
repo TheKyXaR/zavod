@@ -130,19 +130,16 @@ public sealed class PalletWheelTypeLabel : MonoBehaviour
         }
 
         textMesh.text = value;
-        textMesh.transform.localPosition = new Vector3(0f, 0f, positiveZFace ? 0.505f : -0.505f);
-        textMesh.transform.localRotation = Quaternion.Euler(0f, positiveZFace ? 0f : 180f, 0f);
-        WheelTypeUtility.ConfigureDepthTest(textMesh, Color.white);
-    }
 
-    private void LateUpdate()
-    {
-        if (textMesh == null) return;
-        Vector3 scale = transform.lossyScale;
-        textMesh.transform.localScale = new Vector3(
-            0.45f / Mathf.Max(0.001f, scale.x),
-            0.45f / Mathf.Max(0.001f, scale.y),
-            0.45f / Mathf.Max(0.001f, scale.z));
+        // Exact Transform values from the Unity scene:
+        // Left pallet (Pallet 1) and right pallet (Pallet 2).
+        bool isPallet1 = gameObject.name.EndsWith("1");
+        textMesh.transform.localPosition = new Vector3(-0.52f, 0.04f, 0f);
+        textMesh.transform.localRotation = Quaternion.Euler(
+            0f, isPallet1 ? -270f : 90f, 0f);
+        textMesh.transform.localScale = new Vector3(0.3f, 0.15f, 0.18f);
+
+        WheelTypeUtility.ConfigureDepthTest(textMesh, Color.white);
     }
 }
 
