@@ -4,7 +4,7 @@ public sealed class PrototypeChipBin : MonoBehaviour
 {
     private const float InnerWidth = 2.34f;
     private const float InnerLength = 1.84f;
-    private const int MaxChips = 450;
+    private const int MaxChips = 3000;
     private int chipCount;
 
     public bool IsFull => chipCount >= MaxChips;
