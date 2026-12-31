@@ -67,7 +67,7 @@ public static class PrototypeBoundaries
     private static void CreateMachineSettingsPlate(GameObject machine, string plateName, float localZ, float rotationY)
     {
         GameObject plate = CreateBox(plateName, machine.transform.position,
-            new Vector3(0.18f, 0.22f, 0.08f), new Color(0.55f, 0.58f, 0.62f));
+            new Vector3(0.10f, 0.10f, 0.08f), new Color(0.55f, 0.58f, 0.62f));
         plate.transform.SetParent(machine.transform, false);
         plate.transform.localPosition = new Vector3(-0.23f, 0f, localZ);
         plate.transform.localRotation = Quaternion.Euler(0f, rotationY, 0f);
