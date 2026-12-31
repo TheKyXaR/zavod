@@ -8,6 +8,9 @@ public sealed class PrototypePlayer : MonoBehaviour
 {
     private CharacterController controller;
     private Transform playerCamera;
+    private Transform playerCharacter;
+    private Transform playerHeadParts;
+    private int cameraMode;
     private float pitch;
     private float verticalVelocity;
     private GameObject heldWheel;
@@ -89,12 +92,14 @@ public sealed class PrototypePlayer : MonoBehaviour
         {
             GameObject character = Instantiate(characterPrefab, player.transform);
             character.name = "Player Character 08";
+            movement.playerCharacter = character.transform;
             character.transform.localPosition = new Vector3(0f, -1f, 0f);
             character.transform.localRotation = Quaternion.identity;
             character.transform.localScale = Vector3.one;
 
             // Keep the first-person view clear while retaining the visible body.
             Transform headParts = FindDeep(character.transform, "Character 08 Head Parts");
+            movement.playerHeadParts = headParts;
             if (headParts != null)
                 headParts.gameObject.SetActive(false);
 
@@ -152,6 +157,9 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         if (isPaused)
             return;
+
+        if (Input.GetKeyDown(KeyCode.F5))
+            CycleCameraMode();
 
         if (heldWheel != null)
             UpdateHeldWheelFlip();
@@ -905,6 +913,35 @@ public sealed class PrototypePlayer : MonoBehaviour
         holdRingTexture.Apply();
     }
 
+    private void CycleCameraMode()
+    {
+        cameraMode = (cameraMode + 1) % 3;
+
+        if (playerHeadParts != null)
+            playerHeadParts.gameObject.SetActive(cameraMode != 0);
+
+        switch (cameraMode)
+        {
+            case 0: // First person
+                playerCamera.localPosition = new Vector3(0f, 1.6f, 0f);
+                playerCamera.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                ShowInteractionMessage("Камера: від першої особи");
+                break;
+
+            case 1: // Third person, behind
+                playerCamera.localPosition = new Vector3(0f, 1.8f, -4f);
+                playerCamera.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                ShowInteractionMessage("Камера: від третьої особи — ззаду");
+                break;
+
+            default: // Third person, in front
+                playerCamera.localPosition = new Vector3(0f, 1.8f, 4f);
+                playerCamera.localRotation = Quaternion.Euler(pitch, 180f, 0f);
+                ShowInteractionMessage("Камера: від третьої особи — спереду");
+                break;
+        }
+    }
+
     private void Look()
     {
         if (Cursor.lockState != CursorLockMode.Locked)
@@ -914,8 +951,10 @@ public sealed class PrototypePlayer : MonoBehaviour
         float mouseY = Input.GetAxis("Mouse Y") * MouseSensitivity;
 
         transform.Rotate(Vector3.up * mouseX);
-        pitch = Mathf.Clamp(pitch - mouseY, -85f, 85f);
-        playerCamera.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        pitch = Mathf.Clamp(pitch - mouseY, -65f, 65f);
+
+        float cameraYaw = cameraMode == 2 ? 180f : 0f;
+        playerCamera.localRotation = Quaternion.Euler(pitch, cameraYaw, 0f);
     }
 
     private void Move()
