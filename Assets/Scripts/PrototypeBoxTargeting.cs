@@ -24,14 +24,13 @@ public sealed class PrototypeBoxTargeting : MonoBehaviour
 
     private void Awake()
     {
-        viewCamera = Camera.main;
+        RefreshCamera();
         BuildOutline();
     }
 
     private void Update()
     {
-        if (viewCamera == null)
-            viewCamera = Camera.main;
+        RefreshCamera();
 
         if (viewCamera == null)
             return;
@@ -55,6 +54,16 @@ public sealed class PrototypeBoxTargeting : MonoBehaviour
 
         if (isHighlighted)
             UpdateOutlinePositions();
+    }
+
+    private void RefreshCamera()
+    {
+        if (viewCamera != null && viewCamera.isActiveAndEnabled)
+            return;
+
+        viewCamera = Camera.main;
+        if (viewCamera == null)
+            viewCamera = FindObjectOfType<Camera>();
     }
 
     private void OnGUI()
