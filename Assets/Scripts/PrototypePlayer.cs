@@ -94,7 +94,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             character.transform.localScale = Vector3.one;
 
             // Keep the first-person view clear while retaining the visible body.
-            Transform headParts = character.transform.Find("Character 08 Head Parts");
+            Transform headParts = FindDeep(character.transform, "Character 08 Head Parts");
             if (headParts != null)
                 headParts.gameObject.SetActive(false);
 
@@ -115,6 +115,21 @@ public sealed class PrototypePlayer : MonoBehaviour
             renderer.enabled = false;
 
         Debug.Log("Zavod prototype player created. Controls: WASD, mouse, Shift, Space, Escape.");
+    }
+
+    private static Transform FindDeep(Transform root, string targetName)
+    {
+        if (root.name == targetName)
+            return root;
+
+        for (int i = 0; i < root.childCount; i++)
+        {
+            Transform found = FindDeep(root.GetChild(i), targetName);
+            if (found != null)
+                return found;
+        }
+
+        return null;
     }
 
     private void Start()
