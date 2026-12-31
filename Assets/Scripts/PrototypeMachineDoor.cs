@@ -24,13 +24,19 @@ public sealed class PrototypeMachineDoor : MonoBehaviour
         movement = StartCoroutine(MoveDoor(closedPosition, Mathf.Max(0.05f, duration)));
     }
 
+    public void Open()
+    {
+        if (doorLeaf == null) return;
+        if (movement != null) StopCoroutine(movement);
+        movement = StartCoroutine(MoveDoor(openPosition, OpenCloseDuration));
+    }
+
     public IEnumerator OpenAndWait()
     {
         if (doorLeaf == null) yield break;
-        if (movement != null) StopCoroutine(movement);
-        movement = StartCoroutine(MoveDoor(openPosition, OpenCloseDuration));
-        yield return movement;
-        movement = null;
+        Open();
+        if (movement != null)
+            yield return movement;
     }
 
     private IEnumerator MoveDoor(Vector3 target, float duration)
