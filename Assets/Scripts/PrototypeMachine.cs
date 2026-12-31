@@ -1,10 +1,6 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// CNC machine: blue = empty, cyan = loaded, green = processing,
-/// blinking green = completed, red = defective.
-/// </summary>
 public sealed class PrototypeMachine : MonoBehaviour
 {
     private static readonly Color EmptyColor = new Color(0.12f, 0.35f, 0.9f, 1f);
@@ -15,17 +11,13 @@ public sealed class PrototypeMachine : MonoBehaviour
     private const float WorkDuration = 3f;
 
     private Renderer[] machineRenderers;
-    private bool hasWheel;
-    private bool isWorking;
-    private bool isComplete;
-    private bool isDefective;
-    private bool wheelWasAlreadyDefective;
+    private PrototypeMachineDoor machineDoor;
+    private bool hasWheel, isWorking, isComplete, isDefective, wheelWasAlreadyDefective;
     private int machineAttempts;
-    private string wheelType = "212";
-    private string configuredWheelType = "212";
-    private string kokile = "К1";
-    private string configuredKokile = "К1";
+    private string wheelType = "212", configuredWheelType = "212";
+    private string kokile = "К1", configuredKokile = "К1";
     private Coroutine blinkRoutine;
+    private GameObject mountedWheelVisual;
 
     public bool HasWheel => hasWheel;
     public bool IsWorking => isWorking;
@@ -42,25 +34,23 @@ public sealed class PrototypeMachine : MonoBehaviour
     private void Awake()
     {
         machineRenderers = GetComponentsInChildren<Renderer>(true);
+        machineDoor = GetComponent<PrototypeMachineDoor>();
         ApplyColor(EmptyColor);
     }
 
     public void SetConfiguredWheelType(string type)
     {
-        if (!CanConfigureSettings || !WheelTypeUtility.IsValid(type)) return;
-        configuredWheelType = type;
+        if (CanConfigureSettings && WheelTypeUtility.IsValid(type)) configuredWheelType = type;
     }
 
     public void SetConfiguredKokile(string value)
     {
-        if (!CanConfigureSettings || !WheelTypeUtility.IsValidKokile(value)) return;
-        configuredKokile = value;
+        if (CanConfigureSettings && WheelTypeUtility.IsValidKokile(value)) configuredKokile = value;
     }
 
     public bool LoadWheel(int attempts, string incomingWheelType, string incomingKokile, bool alreadyDefective)
     {
         if (!CanAcceptWheel) return false;
-
         machineAttempts = Mathf.Max(0, attempts);
         wheelType = WheelTypeUtility.IsValid(incomingWheelType) ? incomingWheelType : "212";
         kokile = WheelTypeUtility.IsValidKokile(incomingKokile) ? incomingKokile : "К1";
@@ -71,18 +61,20 @@ public sealed class PrototypeMachine : MonoBehaviour
         return true;
     }
 
+    public void SetMountedWheelVisual(GameObject visual)
+    {
+        mountedWheelVisual = visual;
+    }
+
     public bool StartLoadedWork()
     {
         if (!hasWheel || isWorking || isComplete) return false;
-
         bool wrongType = wheelType != configuredWheelType;
         bool wrongKokile = kokile != configuredKokile;
         isDefective = wheelWasAlreadyDefective || machineAttempts >= 4 || wrongType || wrongKokile;
-
         if (wrongType || wrongKokile)
-            Debug.LogWarning("Zavod: mismatch at start. Expected " + configuredWheelType + " / " +
+            Debug.LogWarning("Zavod: mismatch. Expected " + configuredWheelType + " / " +
                 configuredKokile + ", received " + wheelType + " / " + kokile + ".");
-
         StartCoroutine(WorkCycle());
         return true;
     }
@@ -91,10 +83,14 @@ public sealed class PrototypeMachine : MonoBehaviour
     {
         isWorking = true;
         ApplyColor(WorkingColor);
+        if (machineDoor != null) machineDoor.Close(WorkDuration);
         yield return new WaitForSeconds(WorkDuration);
+
+        if (machineDoor != null)
+            yield return machineDoor.OpenAndWait();
+
         isWorking = false;
         isComplete = true;
-
         if (isDefective)
         {
             ApplyColor(DefectColor);
@@ -123,11 +119,9 @@ public sealed class PrototypeMachine : MonoBehaviour
         if (!isComplete) return;
         if (blinkRoutine != null) StopCoroutine(blinkRoutine);
         blinkRoutine = null;
-        hasWheel = false;
-        isComplete = false;
-        isWorking = false;
-        isDefective = false;
-        wheelWasAlreadyDefective = false;
+        if (mountedWheelVisual != null) Destroy(mountedWheelVisual);
+        mountedWheelVisual = null;
+        hasWheel = isComplete = isWorking = isDefective = wheelWasAlreadyDefective = false;
         machineAttempts = 0;
         wheelType = "212";
         kokile = "К1";
@@ -138,10 +132,8 @@ public sealed class PrototypeMachine : MonoBehaviour
     {
         if (machineRenderers == null || machineRenderers.Length == 0)
             machineRenderers = GetComponentsInChildren<Renderer>(true);
-
-        for (int i = 0; i < machineRenderers.Length; i++)
+        foreach (Renderer target in machineRenderers)
         {
-            Renderer target = machineRenderers[i];
             if (target == null) continue;
             Material material = target.material;
             material.color = color;
