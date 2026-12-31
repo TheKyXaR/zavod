@@ -170,7 +170,7 @@ public static class PrototypeDirector
 
         GameObject director = Object.Instantiate(prefab, position, Quaternion.identity);
         director.name = "Factory Director";
-        director.transform.localScale = Vector3.one;
+        director.transform.localScale = Vector3.one * 1.5f;
 
         PrototypeDirectorBehaviour behaviour = director.GetComponent<PrototypeDirectorBehaviour>();
         if (behaviour == null)
