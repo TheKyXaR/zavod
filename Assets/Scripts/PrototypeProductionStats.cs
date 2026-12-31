@@ -9,6 +9,8 @@ public static class PrototypeProductionStats
     public static int ProducedWheels { get; private set; }
     public static float SessionStartedAt { get; private set; }
     public static float LastProducedAt { get; private set; }
+    public static int DefectiveWheels { get; private set; }
+    public static int Score { get; private set; }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void ResetSession()
@@ -16,12 +18,26 @@ public static class PrototypeProductionStats
         ProducedWheels = 0;
         SessionStartedAt = Time.time;
         LastProducedAt = SessionStartedAt;
+        DefectiveWheels = 0;
+        Score = 0;
     }
 
     public static void RegisterProducedWheel()
     {
         ProducedWheels++;
+        Score += 10;
         LastProducedAt = Time.time;
+    }
+
+    public static void RegisterDefectiveWheel()
+    {
+        DefectiveWheels++;
+        Score -= 10;
+    }
+
+    public static void RegisterDirectorShout()
+    {
+        Score -= 10;
     }
 
     public static float AverageWheelsPerMinute
