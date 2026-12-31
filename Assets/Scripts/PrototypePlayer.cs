@@ -437,11 +437,15 @@ public sealed class PrototypePlayer : MonoBehaviour
             wheelRoot.transform,
             "Wheel Type Reverse Marking",
             WheelTypeUtility.IsValid(wheelType) ? wheelType : "212",
-            new Vector3(0f, -0.116f, 0f),
-            new Vector3(90f, 0f, 0f),
+            new Vector3(0.03f, -0.116f, -0.072f),
+            new Vector3(-90f, 0f, 0f),
             60,
             Color.white,
             0.28f);
+
+        TextMesh wheelTypeLabel = wheelRoot.transform.Find("Wheel Type Reverse Marking")?.GetComponent<TextMesh>();
+        if (wheelTypeLabel != null)
+            wheelTypeLabel.transform.localScale = new Vector3(0.28f, 0.28f, 0.28f);
 
         heldWheel = wheelRoot;
         heldWheelProcessed = processed;
