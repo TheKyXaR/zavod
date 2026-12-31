@@ -294,30 +294,60 @@ public static class PrototypeBoundaries
 
     private static void CreateChipBins(GameObject north, GameObject south, Bounds floorBounds)
     {
-        const float binWidth = WallLength * 0.5f; // Half the machine width: 2.5 m.
-        const float binLength = WallThickness;    // Same as machine depth: 2 m.
+        const float binWidth = WallLength * 0.5f;
+        const float binLength = WallThickness;
         const float binHeight = 2.2f;
+        const float wall = 0.08f;
         const float gap = 0.1f;
 
         float floorY = floorBounds.max.y;
-        float machineHalfDepth = WallThickness * 0.5f;
-        float binHalfLength = binLength * 0.5f;
-
-        // Each bin is placed behind its machine, away from the central working area.
-        Vector3 northPosition = new Vector3(
-            north.transform.position.x,
+        float halfDepth = WallThickness * 0.5f;
+        float halfLength = binLength * 0.5f;
+        Vector3 northPosition = new Vector3(north.transform.position.x,
             floorY + binHeight * 0.5f,
-            north.transform.position.z + machineHalfDepth + binHalfLength + gap);
-
-        Vector3 southPosition = new Vector3(
-            south.transform.position.x,
+            north.transform.position.z + halfDepth + halfLength + gap);
+        Vector3 southPosition = new Vector3(south.transform.position.x,
             floorY + binHeight * 0.5f,
-            south.transform.position.z - machineHalfDepth - binHalfLength - gap);
+            south.transform.position.z - halfDepth - halfLength - gap);
 
-        CreateBox("North Machine Chip Bin", northPosition,
-            new Vector3(binWidth, binHeight, binLength), new Color(0.30f, 0.32f, 0.35f));
-        CreateBox("South Machine Chip Bin", southPosition,
-            new Vector3(binWidth, binHeight, binLength), new Color(0.30f, 0.32f, 0.35f));
+        CreateHollowChipBin("North Machine Chip Bin", northPosition, binWidth, binLength, binHeight, wall);
+        CreateHollowChipBin("South Machine Chip Bin", southPosition, binWidth, binLength, binHeight, wall);
+    }
+
+    private static void CreateHollowChipBin(
+        string binName, Vector3 position, float width, float length, float height, float wall)
+    {
+        GameObject existing = GameObject.Find(binName);
+        if (existing != null) return;
+
+        GameObject root = new GameObject(binName);
+        root.transform.position = position;
+        Color blue = new Color(0.12f, 0.35f, 0.9f);
+
+        CreateBinPart(root, "Bottom", new Vector3(0f, -height * 0.5f + wall * 0.5f, 0f),
+            new Vector3(width, wall, length), blue);
+        CreateBinPart(root, "Left Wall", new Vector3(-width * 0.5f + wall * 0.5f, 0f, 0f),
+            new Vector3(wall, height, length), blue);
+        CreateBinPart(root, "Right Wall", new Vector3(width * 0.5f - wall * 0.5f, 0f, 0f),
+            new Vector3(wall, height, length), blue);
+        CreateBinPart(root, "Front Wall", new Vector3(0f, 0f, -length * 0.5f + wall * 0.5f),
+            new Vector3(width, height, wall), blue);
+        CreateBinPart(root, "Back Wall", new Vector3(0f, 0f, length * 0.5f - wall * 0.5f),
+            new Vector3(width, height, wall), blue);
+
+        root.AddComponent<PrototypeChipBin>();
+    }
+
+    private static void CreateBinPart(
+        GameObject root, string partName, Vector3 localPosition, Vector3 localScale, Color color)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = partName;
+        part.transform.SetParent(root.transform, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localRotation = Quaternion.identity;
+        part.transform.localScale = localScale;
+        SetRuntimeColor(part, color);
     }
 
     private static void CreateStorageBoxes(Bounds floorBounds)
