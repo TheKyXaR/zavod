@@ -9,7 +9,8 @@ public sealed class PrototypeMachine : MonoBehaviour
     private bool hasWheel, isWorking, isComplete, isDefective, wheelWasAlreadyDefective;
     public string LastStartError { get; private set; } = "";
     private int machineAttempts;
-    private string wheelType = "212", configuredWheelType = "212";
+    private string wheelType = "Volvo|212";
+    private string configuredVendor = "Volvo", configuredModel = "212";
     private string kokile = "К1", configuredKokile = "К1";
     private GameObject mountedWheelVisual;
     private bool mountedWheelWasProcessed;
@@ -20,7 +21,9 @@ public sealed class PrototypeMachine : MonoBehaviour
     public bool IsDefective => isDefective;
     public int MachineAttempts => machineAttempts;
     public string WheelType => wheelType;
-    public string ConfiguredWheelType => configuredWheelType;
+    public string ConfiguredWheelType => WheelTypeUtility.MakeWheelId(configuredVendor, configuredModel);
+    public string ConfiguredVendor => configuredVendor;
+    public string ConfiguredModel => configuredModel;
     public string Kokile => kokile;
     public string ConfiguredKokile => configuredKokile;
     public bool CanAcceptWheel => !hasWheel && !isWorking && !isComplete;
@@ -65,9 +68,25 @@ public sealed class PrototypeMachine : MonoBehaviour
         machineDoor = GetComponent<PrototypeMachineDoor>();
     }
 
+    public void SetConfiguredVendor(string vendor)
+    {
+        if (!CanConfigureSettings || !WheelTypeUtility.IsValidVendor(vendor)) return;
+        configuredVendor = vendor;
+        string[] models = WheelTypeUtility.GetModels(vendor);
+        configuredModel = models.Length > 0 ? models[0] : "";
+    }
+
+    public void SetConfiguredModel(string model)
+    {
+        if (CanConfigureSettings && WheelTypeUtility.IsValidModel(configuredVendor, model))
+            configuredModel = model;
+    }
+
     public void SetConfiguredWheelType(string type)
     {
-        if (CanConfigureSettings && WheelTypeUtility.IsValid(type)) configuredWheelType = type;
+        if (!CanConfigureSettings || !WheelTypeUtility.TryParseWheelId(type, out string vendor, out string model)) return;
+        configuredVendor = vendor.Length > 0 ? vendor : "Volvo";
+        configuredModel = model;
     }
 
     public void SetConfiguredKokile(string value)
@@ -79,7 +98,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     {
         if (!CanAcceptWheel) return false;
         machineAttempts = Mathf.Max(0, attempts);
-        wheelType = WheelTypeUtility.IsValid(incomingWheelType) ? incomingWheelType : "212";
+        wheelType = WheelTypeUtility.IsValid(incomingWheelType) ? incomingWheelType : "Volvo|212";
         kokile = WheelTypeUtility.IsValidKokile(incomingKokile) ? incomingKokile : "К1";
         wheelWasAlreadyDefective = alreadyDefective;
         isDefective = alreadyDefective;
@@ -137,7 +156,8 @@ public sealed class PrototypeMachine : MonoBehaviour
             return false;
         }
         if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
-        bool wrongType = wheelType != configuredWheelType;
+        bool wrongType = !WheelTypeUtility.TryParseWheelId(wheelType, out string incomingVendor, out string incomingModel) ||
+            incomingVendor != configuredVendor || incomingModel != configuredModel;
         bool wrongKokile = kokile != configuredKokile;
         isDefective = wheelWasAlreadyDefective || machineAttempts >= 4 || wrongType || wrongKokile;
         if (wrongType || wrongKokile)
@@ -193,7 +213,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         wheelWasAlreadyDefective = false;
         mountedWheelWasProcessed = false;
         machineAttempts = 0;
-        wheelType = "212";
+        wheelType = "Volvo|212";
         kokile = "К1";
         return true;
     }
