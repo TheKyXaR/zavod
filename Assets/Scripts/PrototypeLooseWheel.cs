@@ -8,15 +8,15 @@ public sealed class PrototypeLooseWheel : MonoBehaviour
     public bool IsProcessed { get; private set; }
     public bool IsDefective { get; private set; }
     public int MachineAttempts { get; private set; }
-    public string WheelType { get; private set; } = "212";
+    public string WheelType { get; private set; } = "Volvo|212";
     public string Kokile { get; private set; } = "К1";
 
-    public void Initialize(bool processed, bool defective, int machineAttempts = 0, string wheelType = "212", string kokile = "К1")
+    public void Initialize(bool processed, bool defective, int machineAttempts = 0, string wheelType = "Volvo|212", string kokile = "К1")
     {
         IsProcessed = processed;
         IsDefective = defective;
         MachineAttempts = Mathf.Max(0, machineAttempts);
-        WheelType = WheelTypeUtility.IsValid(wheelType) ? wheelType : "212";
+        WheelType = WheelTypeUtility.IsValid(wheelType) ? wheelType : "Volvo|212";
         Kokile = WheelTypeUtility.IsValidKokile(kokile) ? kokile : "К1";
     }
 
