@@ -1,34 +1,40 @@
 using UnityEngine;
 
 /// <summary>
-/// Factory director periodically walks to an observation point near the player's workplace, watches, then returns.
+/// The director watches production. If no finished wheel leaves the line for
+/// a random 3-5 minutes, he approaches the workplace, shouts, and returns.
 /// </summary>
 public sealed class PrototypeDirectorBehaviour : MonoBehaviour
 {
     private Transform player;
     private Animator animator;
+    private Camera mainCamera;
     private Vector3 homePosition;
     private Vector3 workplacePosition;
     private Vector3 observationPosition;
-    private int state; // 0 wait, 1 approach, 2 pause, 3 retreat
+    private int state; // 0 wait, 1 approach, 2 shout, 3 retreat
     private float stateTimer;
+    private float nextInactivityThreshold;
+    private float idleReferenceTime;
+    private bool shouting;
 
     private const float WalkSpeed = 1.65f;
     private const float WorkplaceDistance = 10f;
-    private const float PauseNearPlayer = 2.5f;
-    private const float PauseAtPost = 5f;
+    private const float ShoutDurationMin = 5f;
+    private const float ShoutDurationMax = 10f;
     private const float TurnSpeed = 6f;
 
     private void Start()
     {
         Vector3 originalPost = transform.position;
         animator = GetComponent<Animator>();
+        mainCamera = Camera.main;
         if (animator != null)
         {
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            animator.SetBool("Walking", false);
-            animator.SetBool("Running", false);
+            SetAnimatorBool("Walking", false);
+            SetAnimatorBool("Running", false);
         }
 
         PrototypePlayer playerController = FindFirstObjectByType<PrototypePlayer>();
@@ -38,7 +44,7 @@ public sealed class PrototypeDirectorBehaviour : MonoBehaviour
             workplacePosition = player.position;
             workplacePosition.y = originalPost.y;
 
-            // Move the director's permanent post halfway closer to the player's workplace.
+            // Permanent post is halfway closer to the player's workplace.
             homePosition = Vector3.Lerp(originalPost, workplacePosition, 0.5f);
             transform.position = homePosition;
 
@@ -48,7 +54,6 @@ public sealed class PrototypeDirectorBehaviour : MonoBehaviour
                 ? fromWorkplace.normalized
                 : -transform.forward;
 
-            // The director stops about 10 metres from the workplace, not beside the player.
             observationPosition = workplacePosition + direction * WorkplaceDistance;
             observationPosition.y = homePosition.y;
         }
@@ -59,8 +64,9 @@ public sealed class PrototypeDirectorBehaviour : MonoBehaviour
             observationPosition = homePosition;
         }
 
+        idleReferenceTime = Time.time;
+        ScheduleNextComplaint();
         state = 0;
-        stateTimer = 1.5f;
     }
 
     private void Update()
@@ -74,34 +80,42 @@ public sealed class PrototypeDirectorBehaviour : MonoBehaviour
                 return;
         }
 
-        stateTimer -= Time.deltaTime;
         switch (state)
         {
             case 0:
                 SetWalking(false);
-                if (stateTimer <= 0f)
+                // Any successful wheel resets the inactivity clock.
+                if (PrototypeProductionStats.LastProducedAt > idleReferenceTime)
+                    idleReferenceTime = PrototypeProductionStats.LastProducedAt;
+
+                if (Time.time - idleReferenceTime >= nextInactivityThreshold)
+                {
                     state = 1;
+                }
                 break;
 
             case 1:
-            {
                 MoveTowards(observationPosition);
                 FaceTowards(player.position);
                 if (HorizontalDistance(transform.position, observationPosition) <= 0.12f)
                 {
                     state = 2;
-                    stateTimer = PauseNearPlayer;
-                    FaceTowards(player.position);
+                    stateTimer = Random.Range(ShoutDurationMin, ShoutDurationMax);
+                    shouting = true;
                     SetWalking(false);
+                    SetAnimatorTriggerIfPresent("Shout");
                 }
                 break;
-            }
 
             case 2:
                 SetWalking(false);
                 FaceTowards(player.position);
+                stateTimer -= Time.deltaTime;
                 if (stateTimer <= 0f)
+                {
+                    shouting = false;
                     state = 3;
+                }
                 break;
 
             case 3:
@@ -112,10 +126,16 @@ public sealed class PrototypeDirectorBehaviour : MonoBehaviour
                     transform.position = homePosition;
                     SetWalking(false);
                     state = 0;
-                    stateTimer = PauseAtPost;
+                    idleReferenceTime = Mathf.Max(Time.time, PrototypeProductionStats.LastProducedAt);
+                    ScheduleNextComplaint();
                 }
                 break;
         }
+    }
+
+    private void ScheduleNextComplaint()
+    {
+        nextInactivityThreshold = Random.Range(180f, 300f);
     }
 
     private void MoveTowards(Vector3 target)
@@ -139,11 +159,50 @@ public sealed class PrototypeDirectorBehaviour : MonoBehaviour
 
     private void SetWalking(bool walking)
     {
-        if (animator == null)
-            return;
+        SetAnimatorBool("Walking", walking);
+        SetAnimatorBool("Running", false);
+    }
 
-        animator.SetBool("Walking", walking);
-        animator.SetBool("Running", false);
+    private void SetAnimatorBool(string parameter, bool value)
+    {
+        if (animator == null) return;
+        foreach (AnimatorControllerParameter item in animator.parameters)
+        {
+            if (item.name == parameter && item.type == AnimatorControllerParameterType.Bool)
+            {
+                animator.SetBool(parameter, value);
+                return;
+            }
+        }
+    }
+
+    private void SetAnimatorTriggerIfPresent(string parameter)
+    {
+        if (animator == null) return;
+        foreach (AnimatorControllerParameter item in animator.parameters)
+        {
+            if (item.name == parameter && item.type == AnimatorControllerParameterType.Trigger)
+            {
+                animator.SetTrigger(parameter);
+                return;
+            }
+        }
+    }
+
+    private void OnGUI()
+    {
+        if (!shouting || mainCamera == null) return;
+
+        Vector3 screen = mainCamera.WorldToScreenPoint(transform.position + Vector3.up * 2.4f);
+        if (screen.z <= 0f) return;
+
+        Rect bubble = new Rect(screen.x - 175f, Screen.height - screen.y - 28f, 350f, 56f);
+        GUIStyle style = new GUIStyle(GUI.skin.box);
+        style.fontSize = 17;
+        style.fontStyle = FontStyle.Bold;
+        style.alignment = TextAnchor.MiddleCenter;
+        style.wordWrap = true;
+        GUI.Box(bubble, "ГЕЙ! ЧОМУ НЕМАЄ ВИРОБНИЦТВА?!", style);
     }
 
     private static float HorizontalDistance(Vector3 a, Vector3 b)
@@ -190,8 +249,7 @@ public static class PrototypeDirector
         director.name = "Factory Director";
         director.transform.localScale = Vector3.one * 1.5f;
 
-        PrototypeDirectorBehaviour behaviour = director.GetComponent<PrototypeDirectorBehaviour>();
-        if (behaviour == null)
+        if (director.GetComponent<PrototypeDirectorBehaviour>() == null)
             director.AddComponent<PrototypeDirectorBehaviour>();
     }
 }
