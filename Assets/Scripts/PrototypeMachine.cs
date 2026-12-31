@@ -41,6 +41,15 @@ public sealed class PrototypeMachine : MonoBehaviour
         }
     }
 
+    private PrototypeOilTank FindOilTank()
+    {
+        string tankName = gameObject.name == "Boundary North"
+            ? "North Machine Oil Tank"
+            : "South Machine Oil Tank";
+        GameObject tankObject = GameObject.Find(tankName);
+        return tankObject != null ? tankObject.GetComponent<PrototypeOilTank>() : null;
+    }
+
     private PrototypeChipBin FindChipBin()
     {
         string binName = gameObject.name == "Boundary North"
@@ -112,6 +121,13 @@ public sealed class PrototypeMachine : MonoBehaviour
                 Debug.LogWarning("Zavod: machine cannot start because its metal chip bin is full. Empty the bin first.");
             return false;
         }
+
+        PrototypeOilTank oilTank = FindOilTank();
+        if (oilTank == null || !oilTank.HasOil)
+        {
+            Debug.LogWarning("Zavod: machine cannot start because its oil tank is empty. Refill it with the oil funnel.");
+            return false;
+        }
         if (machineDoor == null) machineDoor = GetComponent<PrototypeMachineDoor>();
         bool wrongType = wheelType != configuredWheelType;
         bool wrongKokile = kokile != configuredKokile;
@@ -139,6 +155,10 @@ public sealed class PrototypeMachine : MonoBehaviour
 
         if (machineDoor != null)
             yield return machineDoor.OpenAndWait();
+
+        PrototypeOilTank oilTank = FindOilTank();
+        if (oilTank != null)
+            oilTank.ConsumeForWheel();
 
         isWorking = false;
         isComplete = true;
