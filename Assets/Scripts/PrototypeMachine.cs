@@ -69,6 +69,13 @@ public sealed class PrototypeMachine : MonoBehaviour
         mountedWheelVisual = visual;
     }
 
+    public GameObject DetachMountedWheelVisual()
+    {
+        GameObject visual = mountedWheelVisual;
+        mountedWheelVisual = null;
+        return visual;
+    }
+
     public void BeginStartHold()
     {
         if (!hasWheel || isWorking || isComplete) return;
