@@ -16,7 +16,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     public float ProgramF => programF;
     public float ProgramS => programS;
     public float ProgramN => programN;
-    public float CutterSpeedMmPerMinute => programN > 0f ? programF * programS * 100f / programN : 0f;
+    public float CutterSpeedMmPerMinute => programF * programS * programN / 100f;
     public float EstimatedCycleSeconds => CutterSpeedMmPerMinute > 0f
         ? (Mathf.PI * WheelDiameterMm / CutterSpeedMmPerMinute) * 60f : 0f;
     public float LastCycleSeconds => lastCycleSeconds;
