@@ -158,7 +158,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         if (!hasWheel || isWorking || isComplete || !IsDoorOpen)
             return false;
 
-        mountedWheelVisual = null; // The player detaches and keeps the existing visual.
+        // Keep mountedWheelVisual assigned until the player detaches the existing wheel object.
         hasWheel = false;
         isDefective = false;
         wheelWasAlreadyDefective = false;
