@@ -45,13 +45,15 @@ public static class PrototypeBoundaries
         if (south.GetComponent<PrototypeMachine>() == null)
             south.AddComponent<PrototypeMachine>();
 
-        CreateMachineSettingsPlate(north, "North Machine Settings Plate", -0.5f, 180f);
-        CreateMachineSettingsPlate(south, "South Machine Settings Plate", 0.5f, 0f);
+        CreateAngledSettingsHousing(north, "North Machine Settings Housing",
+            "North Machine Settings Plate", new Vector3(-0.62f, 0f, -0.5f), 155f);
+        CreateAngledSettingsHousing(south, "South Machine Settings Housing",
+            "South Machine Settings Plate", new Vector3(-0.62f, 0f, 0.5f), 25f);
+
         CreateMachineStartButton(north, "North Machine Start Button",
             new Vector3(0.15f, -0.3667f, -0.75f));
         CreateMachineStartButton(south, "South Machine Start Button",
             new Vector3(-0.15f, -0.3667f, 0.75f));
-        SetMachineSettingsPlateTransform(south, new Vector3(0.23f, 0f, 0.5f));
 
         // Add one small vertical yellow note plate to the north machine.
         GameObject notePlate = CreateBox("Yellow Machine Note Plate",
@@ -82,13 +84,29 @@ public static class PrototypeBoundaries
             button.AddComponent<PrototypeMachineStartButton>();
     }
 
-    private static void SetMachineSettingsPlateTransform(GameObject machine, Vector3 localPosition)
+    private static void CreateAngledSettingsHousing(
+        GameObject machine, string housingName, string plateName,
+        Vector3 localPosition, float rotationY)
     {
-        Transform plate = machine.transform.Find("South Machine Settings Plate");
-        if (plate == null) return;
-        plate.localPosition = localPosition;
-        plate.localRotation = Quaternion.identity;
-        plate.localScale = new Vector3(0.1f, 0.1f, 0.08f);
+        // Blue angled console housing, approximately 0.9 m wide and 1.6 m tall.
+        GameObject housing = CreateBox(housingName, machine.transform.position,
+            new Vector3(0.9f, 1.6f, 0.3f), WallColor);
+        housing.transform.SetParent(machine.transform, false);
+        housing.transform.localPosition = localPosition;
+        housing.transform.localRotation = Quaternion.Euler(0f, rotationY, 0f);
+        // Machine roots are scaled (5, 6, 2): compensate to preserve world dimensions.
+        housing.transform.localScale = new Vector3(0.18f, 0.266667f, 0.15f);
+
+        GameObject plate = CreateBox(plateName, housing.transform.position,
+            new Vector3(0.72f, 1.28f, 0.025f), new Color(0.55f, 0.58f, 0.62f));
+        plate.transform.SetParent(housing.transform, false);
+        plate.transform.localPosition = new Vector3(0f, 0f, 0.51f);
+        plate.transform.localRotation = Quaternion.identity;
+        // The panel sits on the outward-facing slanted surface of the housing.
+        plate.transform.localScale = new Vector3(0.8f, 0.8f, 0.08f);
+
+        if (plate.GetComponent<PrototypeMachineSettingsBoard>() == null)
+            plate.AddComponent<PrototypeMachineSettingsBoard>();
     }
 
     private static void CreateMachineSettingsPlate(GameObject machine, string plateName, float localZ, float rotationY)
