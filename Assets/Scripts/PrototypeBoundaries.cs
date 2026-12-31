@@ -33,24 +33,18 @@ public static class PrototypeBoundaries
         Bounds bounds = floorRenderer.bounds;
         float centerY = bounds.max.y + WallHeight * 0.5f;
         float offset = ClearGap * 0.5f + WallThickness * 0.5f;
-        Vector3 wallScale = new Vector3(WallLength, WallHeight, WallThickness);
 
-        // Build each machine shell from four solid sections, leaving a real opening
-        // through the inner face so the recessed door leaf remains visible.
         GameObject north = CreateMachineBody("Boundary North",
             new Vector3(bounds.center.x, centerY, bounds.center.z + offset), -0.7f, -1f);
         GameObject south = CreateMachineBody("Boundary South",
             new Vector3(bounds.center.x, centerY, bounds.center.z - offset), 0.7f, 1f);
 
-        // Exact world-space transforms from the user's Unity Inspector screenshots.
-        // Left machine: blue housing, black bezel and white interactive face.
         CreateAngledSettingsHousing(north, "North Machine Settings Housing",
             "North Machine Settings Plate",
             new Vector3(-4.62f, 3.203f, 4.88f), -222.6f,
             new Vector3(0f, 0f, 0.5f), new Vector3(0.78f, 0.8f, 0.055f),
             new Vector3(0f, 0f, 0.56f), new Vector3(0.7f, 0.7f, 0.025f));
 
-        // Right machine: mirrored housing and matching bezel/face transforms.
         CreateAngledSettingsHousing(south, "South Machine Settings Housing",
             "South Machine Settings Plate",
             new Vector3(0.627f, 3.203f, -1.475f), -42.2f,
@@ -62,11 +56,9 @@ public static class PrototypeBoundaries
         CreateMachineStartButton(south, "South Machine Start Button",
             new Vector3(-0.15f, -0.3667f, 0.75f));
 
-        // Access doors: the right machine is mirrored around its vertical (Y) axis.
         CreateMachineDoor(north, "North Machine Access Door", -1f, -0.7f);
         CreateMachineDoor(south, "South Machine Access Door", 1f, 0.7f);
 
-        // Add one small vertical yellow note plate to the north machine.
         GameObject notePlate = CreateBox("Yellow Machine Note Plate",
             north.transform.position,
             new Vector3(0.15f, 0.15f, 0.08f),
@@ -77,11 +69,11 @@ public static class PrototypeBoundaries
             notePlate.AddComponent<MachineNoteBoard>();
 
         CreateChipBins(north, south, bounds);
+        CreateOilTanks(north, south);
         CreateStorageBoxes(bounds);
         CreateExitBlock(bounds);
         CreateDefectScrapPlate(bounds);
     }
-
 
     private static GameObject CreateMachineBody(
         string machineName, Vector3 worldPosition, float doorCenterX, float faceDirection)
@@ -108,12 +100,9 @@ public static class PrototypeBoundaries
         float doorBottom = -doorHeight * 0.5f;
         float doorTop = doorHeight * 0.5f;
 
-        // Back wall remains completely intact: the opening is only in the front skin.
         AddMachineShellSection(root, machineName + " Back Wall",
             new Vector3(0f, 0f, -faceDirection * (WallThickness * 0.5f - backDepth * 0.5f)),
             new Vector3(WallLength, WallHeight, backDepth));
-
-        // Side walls and top/bottom close the enclosure without blocking the door opening.
         AddMachineShellSection(root, machineName + " Side Left",
             new Vector3(-halfWidth + sideThickness * 0.5f, 0f, 0f),
             new Vector3(sideThickness, WallHeight, WallThickness));
@@ -127,7 +116,6 @@ public static class PrototypeBoundaries
             new Vector3(0f, -halfHeight + topBottomThickness * 0.5f, 0f),
             new Vector3(WallLength, topBottomThickness, WallThickness));
 
-        // Front skin is split into four sections around the door aperture only.
         float leftWidth = doorMinX + halfWidth;
         float rightWidth = halfWidth - doorMaxX;
         float lowerHeight = doorBottom + halfHeight;
@@ -148,9 +136,6 @@ public static class PrototypeBoundaries
             new Vector3(doorWidth, lowerHeight, frontDepth));
 
         root.AddComponent<PrototypeMachine>();
-
-        // Spindle coordinates are world-space Inspector values, not offsets from the machine.
-        // The second machine is mirrored across the world Y axis (X and Z are inverted).
         CreateMachineSpindle(machineName, machineName == "Boundary South");
         return root;
     }
@@ -160,7 +145,6 @@ public static class PrototypeBoundaries
         float spindleX = mirrorAcrossY ? -1.24f : -2.7f;
         float spindleZ = mirrorAcrossY ? -2.7f : 6.1f;
 
-        // Platform coordinates are world-space. The right machine uses its corrected placement.
         GameObject spindle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         spindle.name = machineName + " Wheel Spindle";
         spindle.transform.position = new Vector3(spindleX, 2.717f, spindleZ);
@@ -170,7 +154,6 @@ public static class PrototypeBoundaries
         PrototypeMachineSpindle spindleTarget = spindle.AddComponent<PrototypeMachineSpindle>();
         spindleTarget.Initialize(GameObject.Find(machineName).GetComponent<PrototypeMachine>());
 
-        // Spindle head: exact Inspector transform for the left machine.
         GameObject head = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         head.name = machineName + " Spindle Head";
         head.transform.position = new Vector3(spindleX, 2.91874f, spindleZ);
@@ -210,8 +193,6 @@ public static class PrototypeBoundaries
 
     private static void CreateMachineDoor(GameObject machine, string doorName, float faceDirection, float localX)
     {
-        // The frame's outer face is flush with the machine surface.
-        // The blue door leaf is recessed 3 cm into the machine, leaving a visible dark reveal.
         const float faceSurface = 0.5f;
         const float leafDepth = 0.012f;
         const float recessDepth = 0.03f;
@@ -236,7 +217,6 @@ public static class PrototypeBoundaries
         GameObject button = CreateBox(buttonName, machine.transform.position,
             new Vector3(0.3f, 1.6f, 0.3f), new Color(0.12f, 0.35f, 0.9f));
         button.transform.SetParent(machine.transform, false);
-        // Exact local scale and position from the Unity Transform screenshots.
         button.transform.localScale = new Vector3(0.06f, 0.266667f, 0.15f);
         button.transform.localPosition = localPosition;
         button.transform.localRotation = Quaternion.identity;
@@ -250,7 +230,6 @@ public static class PrototypeBoundaries
         Vector3 bezelLocalPosition, Vector3 bezelLocalScale,
         Vector3 faceLocalPosition, Vector3 faceLocalScale)
     {
-        // Blue console body uses the exact world-space transform supplied from Unity.
         GameObject housing = CreateBox(housingName, worldPosition,
             new Vector3(0.92f, 1.55f, 0.34f), WallColor);
         housing.transform.SetParent(null, true);
@@ -258,7 +237,6 @@ public static class PrototypeBoundaries
         housing.transform.rotation = Quaternion.Euler(0f, worldYaw, 0f);
         housing.transform.localScale = new Vector3(0.92f, 1.55f, 0.34f);
 
-        // Black inset bezel.
         GameObject bezel = CreateBox(plateName + " Bezel", Vector3.zero,
             bezelLocalScale, new Color(0.10f, 0.11f, 0.13f));
         bezel.transform.SetParent(housing.transform, false);
@@ -266,7 +244,6 @@ public static class PrototypeBoundaries
         bezel.transform.localRotation = Quaternion.identity;
         bezel.transform.localScale = bezelLocalScale;
 
-        // Light face plate, mounted just proud of the black bezel.
         GameObject plate = CreateBox(plateName, Vector3.zero,
             faceLocalScale, new Color(0.78f, 0.80f, 0.83f));
         plate.transform.SetParent(housing.transform, false);
@@ -278,18 +255,6 @@ public static class PrototypeBoundaries
         if (board == null)
             board = plate.AddComponent<PrototypeMachineSettingsBoard>();
         board.Initialize(machine.GetComponent<PrototypeMachine>());
-    }
-
-    private static void CreateMachineSettingsPlate(GameObject machine, string plateName, float localZ, float rotationY)
-    {
-        GameObject plate = CreateBox(plateName, machine.transform.position,
-            new Vector3(0.10f, 0.10f, 0.08f), new Color(0.55f, 0.58f, 0.62f));
-        plate.transform.SetParent(machine.transform, false);
-        plate.transform.localPosition = new Vector3(-0.23f, 0f, localZ);
-        plate.transform.localRotation = Quaternion.Euler(0f, rotationY, 0f);
-
-        if (plate.GetComponent<PrototypeMachineSettingsBoard>() == null)
-            plate.AddComponent<PrototypeMachineSettingsBoard>();
     }
 
     private static void CreateChipBins(GameObject north, GameObject south, Bounds floorBounds)
@@ -350,6 +315,39 @@ public static class PrototypeBoundaries
         SetRuntimeColor(part, color);
     }
 
+    private static void CreateOilTanks(GameObject north, GameObject south)
+    {
+        CreateOilTank(north, "North Machine Oil Tank", new Vector3(-1.45f, -1.75f, -0.25f));
+        CreateOilTank(south, "South Machine Oil Tank", new Vector3(1.45f, -1.75f, 0.25f));
+    }
+
+    private static void CreateOilTank(GameObject machine, string tankName, Vector3 localPosition)
+    {
+        if (GameObject.Find(tankName) != null) return;
+
+        GameObject tank = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        tank.name = tankName;
+        tank.transform.SetParent(machine.transform, false);
+        tank.transform.localPosition = localPosition;
+        tank.transform.localRotation = Quaternion.identity;
+        tank.transform.localScale = new Vector3(0.42f, 0.62f, 0.42f);
+        SetRuntimeColor(tank, new Color(0.24f, 0.27f, 0.3f));
+
+        GameObject cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        cap.name = tankName + " Cap";
+        cap.transform.SetParent(tank.transform, false);
+        cap.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+        cap.transform.localScale = new Vector3(0.38f, 0.12f, 0.38f);
+        SetRuntimeColor(cap, new Color(0.12f, 0.14f, 0.16f));
+
+        GameObject sightGlass = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        sightGlass.name = tankName + " Oil Level";
+        sightGlass.transform.SetParent(tank.transform, false);
+        sightGlass.transform.localPosition = new Vector3(0f, 0f, 0.505f);
+        sightGlass.transform.localScale = new Vector3(0.1f, 0.72f, 0.035f);
+        SetRuntimeColor(sightGlass, new Color(0.85f, 0.55f, 0.08f));
+    }
+
     private static void CreateStorageBoxes(Bounds floorBounds)
     {
         float centerX = floorBounds.center.x + 4.5f;
@@ -360,7 +358,6 @@ public static class PrototypeBoundaries
         GameObject first = CreateBox("Black Storage Box 1",
             new Vector3(centerX, centerY, centerZ - separation),
             new Vector3(BoxDepth, BoxHeight, BoxWidth), BoxColor);
-
         GameObject second = CreateBox("Black Storage Box 2",
             new Vector3(centerX, centerY, centerZ + separation),
             new Vector3(BoxDepth, BoxHeight, BoxWidth), BoxColor);
@@ -382,8 +379,7 @@ public static class PrototypeBoundaries
         const float width = 3f;
         const float height = 1.6f;
 
-        Vector3 position = new Vector3(
-            -8.5f,
+        Vector3 position = new Vector3(-8.5f,
             floorBounds.max.y + height * 0.5f,
             floorBounds.center.z);
 
@@ -396,13 +392,7 @@ public static class PrototypeBoundaries
     {
         const float plateSize = 1f;
         const float plateThickness = 0.08f;
-        float boxesCenterX = floorBounds.center.x + 4.5f;
-
-        // Place the one-metre red plate on the floor just to the inner/left side of the black boxes.
-        Vector3 position = new Vector3(
-            2.05f,
-            1f,
-            6f);
+        Vector3 position = new Vector3(2.05f, 1f, 6f);
 
         CreateBox("Red Defect Scrap Plate", position,
             new Vector3(plateSize, plateThickness, plateSize),
