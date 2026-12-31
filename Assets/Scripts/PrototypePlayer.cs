@@ -348,7 +348,7 @@ public sealed class PrototypePlayer : MonoBehaviour
             return;
 
         const float panelWidth = 440f;
-        const float panelHeight = 260f;
+        const float panelHeight = 305f;
         Rect panel = new Rect(
             (Screen.width - panelWidth) * 0.5f,
             (Screen.height - panelHeight) * 0.5f,
@@ -374,8 +374,12 @@ public sealed class PrototypePlayer : MonoBehaviour
         GUI.Label(new Rect(panel.x + 24f, panel.y + 176f, panelWidth - 48f, 24f),
             "Середня продуктивність: " +
             PrototypeProductionStats.AverageWheelsPerMinute.ToString("F1") + " коліс/хв");
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 202f, panelWidth - 48f, 24f),
+            "Брак: " + PrototypeProductionStats.DefectiveWheels);
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 228f, panelWidth - 48f, 24f),
+            "Рахунок: " + PrototypeProductionStats.Score + " очок");
 
-        if (GUI.Button(new Rect(panel.x + 145f, panel.y + 215f, 150f, 30f), "Продовжити"))
+        if (GUI.Button(new Rect(panel.x + 145f, panel.y + 260f, 150f, 30f), "Продовжити"))
             SetPaused(false);
     }
 
@@ -785,6 +789,7 @@ public sealed class PrototypePlayer : MonoBehaviour
         wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
         PrototypeLooseWheel scrapWheel = defectiveWheel.AddComponent<PrototypeLooseWheel>();
         scrapWheel.Initialize(heldWheelProcessed, true, heldWheelMachineAttempts, heldWheelType, heldWheelKokile);
+        PrototypeProductionStats.RegisterDefectiveWheel();
 
         heldWheel = null;
         heldWheelProcessed = false;
