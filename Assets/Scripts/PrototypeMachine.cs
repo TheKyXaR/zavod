@@ -18,6 +18,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     private string kokile = "К1", configuredKokile = "К1";
     private Coroutine blinkRoutine;
     private GameObject mountedWheelVisual;
+    private bool mountedWheelWasProcessed;
 
     public bool HasWheel => hasWheel;
     public bool IsWorking => isWorking;
@@ -30,6 +31,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     public string ConfiguredKokile => configuredKokile;
     public bool CanAcceptWheel => !hasWheel && !isWorking && !isComplete;
     public bool CanConfigureSettings => !isWorking && !isComplete;
+    public bool IsDoorOpen => machineDoor != null && machineDoor.IsOpen;
 
     private void Awake()
     {
@@ -48,7 +50,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         if (CanConfigureSettings && WheelTypeUtility.IsValidKokile(value)) configuredKokile = value;
     }
 
-    public bool LoadWheel(int attempts, string incomingWheelType, string incomingKokile, bool alreadyDefective)
+    public bool LoadWheel(int attempts, string incomingWheelType, string incomingKokile, bool alreadyDefective, bool alreadyProcessed)
     {
         if (!CanAcceptWheel) return false;
         machineAttempts = Mathf.Max(0, attempts);
@@ -56,6 +58,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         kokile = WheelTypeUtility.IsValidKokile(incomingKokile) ? incomingKokile : "К1";
         wheelWasAlreadyDefective = alreadyDefective;
         isDefective = alreadyDefective;
+        mountedWheelWasProcessed = alreadyProcessed;
         hasWheel = true;
         ApplyColor(LoadedColor);
         return true;
@@ -129,6 +132,30 @@ public sealed class PrototypeMachine : MonoBehaviour
         }
     }
 
+    public bool TakeLoadedWheel(out int attempts, out string type, out string kokileValue,
+        out bool defective, out bool processed)
+    {
+        attempts = machineAttempts;
+        type = wheelType;
+        kokileValue = kokile;
+        defective = isDefective || wheelWasAlreadyDefective;
+        processed = mountedWheelWasProcessed;
+
+        if (!hasWheel || isWorking || isComplete || !IsDoorOpen)
+            return false;
+
+        mountedWheelVisual = null; // The player detaches and keeps the existing visual.
+        hasWheel = false;
+        isDefective = false;
+        wheelWasAlreadyDefective = false;
+        mountedWheelWasProcessed = false;
+        machineAttempts = 0;
+        wheelType = "212";
+        kokile = "К1";
+        ApplyColor(EmptyColor);
+        return true;
+    }
+
     public void TakeProcessedWheel()
     {
         if (!isComplete) return;
@@ -136,6 +163,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         blinkRoutine = null;
         if (mountedWheelVisual != null) Destroy(mountedWheelVisual);
         mountedWheelVisual = null;
+        mountedWheelWasProcessed = false;
         hasWheel = isComplete = isWorking = isDefective = wheelWasAlreadyDefective = false;
         machineAttempts = 0;
         wheelType = "212";
