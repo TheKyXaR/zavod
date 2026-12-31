@@ -8,6 +8,7 @@ public sealed class PrototypeMachineDoor : MonoBehaviour
     private Vector3 openPosition;
     private Coroutine movement;
     private const float OpenCloseDuration = 0.8f;
+    public bool IsOpen => doorLeaf != null && Vector3.Distance(doorLeaf.localPosition, openPosition) < 0.001f;
 
     public void Configure(Transform leaf, Vector3 closedLocalPosition, float openLocalX)
     {
