@@ -20,6 +20,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     private bool isWorking;
     private bool isComplete;
     private bool isDefective;
+    private bool wheelWasAlreadyDefective;
     private int machineAttempts;
     private string wheelType = "212";
     private string configuredWheelType = "212";
@@ -37,6 +38,7 @@ public sealed class PrototypeMachine : MonoBehaviour
     public string Kokile => kokile;
     public string ConfiguredKokile => configuredKokile;
     public bool CanAcceptWheel => !hasWheel && !isWorking && !isComplete;
+    public bool CanConfigureSettings => !isWorking && !isComplete;
 
     private void Awake()
     {
@@ -46,13 +48,13 @@ public sealed class PrototypeMachine : MonoBehaviour
 
     public void SetConfiguredWheelType(string type)
     {
-        if (hasWheel || isWorking || isComplete || !WheelTypeUtility.IsValid(type)) return;
+        if (!CanConfigureSettings || !WheelTypeUtility.IsValid(type)) return;
         configuredWheelType = type;
     }
 
     public void SetConfiguredKokile(string value)
     {
-        if (hasWheel || isWorking || isComplete || !WheelTypeUtility.IsValidKokile(value)) return;
+        if (!CanConfigureSettings || !WheelTypeUtility.IsValidKokile(value)) return;
         configuredKokile = value;
     }
 
@@ -63,21 +65,25 @@ public sealed class PrototypeMachine : MonoBehaviour
         machineAttempts = Mathf.Max(0, attempts);
         wheelType = WheelTypeUtility.IsValid(incomingWheelType) ? incomingWheelType : "212";
         kokile = WheelTypeUtility.IsValidKokile(incomingKokile) ? incomingKokile : "К1";
-        bool wrongType = wheelType != configuredWheelType;
-        bool wrongKokile = kokile != configuredKokile;
-        isDefective = alreadyDefective || machineAttempts >= 4 || wrongType || wrongKokile;
+        wheelWasAlreadyDefective = alreadyDefective;
+        isDefective = alreadyDefective;
         hasWheel = true;
         ApplyColor(LoadedColor);
-
-        if (wrongType || wrongKokile)
-            Debug.LogWarning("Zavod: mismatch. Expected " + configuredWheelType + " / " +
-                configuredKokile + ", received " + wheelType + " / " + kokile + ".");
         return true;
     }
 
     public bool StartLoadedWork()
     {
         if (!hasWheel || isWorking || isComplete) return false;
+
+        bool wrongType = wheelType != configuredWheelType;
+        bool wrongKokile = kokile != configuredKokile;
+        isDefective = wheelWasAlreadyDefective || machineAttempts >= 4 || wrongType || wrongKokile;
+
+        if (wrongType || wrongKokile)
+            Debug.LogWarning("Zavod: mismatch at start. Expected " + configuredWheelType + " / " +
+                configuredKokile + ", received " + wheelType + " / " + kokile + ".");
+
         StartCoroutine(WorkCycle());
         return true;
     }
@@ -122,6 +128,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         isComplete = false;
         isWorking = false;
         isDefective = false;
+        wheelWasAlreadyDefective = false;
         machineAttempts = 0;
         wheelType = "212";
         kokile = "К1";
