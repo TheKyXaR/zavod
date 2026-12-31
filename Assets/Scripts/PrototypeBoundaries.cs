@@ -317,23 +317,23 @@ public static class PrototypeBoundaries
 
     private static void CreateOilTanks(GameObject north, GameObject south)
     {
-        // Tanks sit outside the rear face, beside the chip bins, at floor level.
-        // Positions are world-sized offsets converted from the machine's local orientation.
-        CreateOilTank(north, "North Machine Oil Tank", new Vector3(0.34f, -0.25f, 1.48f));
-        CreateOilTank(south, "South Machine Oil Tank", new Vector3(-0.34f, -0.25f, -1.48f));
+        // Exact world-space transforms from the user's Inspector screenshots.
+        CreateOilTank("North Machine Oil Tank",
+            new Vector3(-0.312203f, 2.37026f, 7.36f), 0f);
+        CreateOilTank("South Machine Oil Tank",
+            new Vector3(-3.712203f, 2.37026f, -3.92f), 180f);
     }
 
-    private static void CreateOilTank(GameObject machine, string tankName, Vector3 localPosition)
+    private static void CreateOilTank(string tankName, Vector3 position, float rotationY)
     {
-        Vector3 worldPosition = machine.transform.TransformPoint(localPosition);
         GameObject tank = GameObject.Find(tankName);
         if (tank == null)
             tank = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
 
         tank.name = tankName;
         tank.transform.SetParent(null, true);
-        tank.transform.position = worldPosition;
-        tank.transform.rotation = Quaternion.identity;
+        tank.transform.position = position;
+        tank.transform.rotation = Quaternion.Euler(0f, rotationY, 0f);
         tank.transform.localScale = new Vector3(0.42f, 0.62f, 0.42f);
         SetRuntimeColor(tank, new Color(0.24f, 0.27f, 0.3f));
 
@@ -343,6 +343,7 @@ public static class PrototypeBoundaries
         cap.name = tankName + " Cap";
         cap.transform.SetParent(tank.transform, false);
         cap.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+        cap.transform.localRotation = Quaternion.identity;
         cap.transform.localScale = new Vector3(0.38f, 0.12f, 0.38f);
         SetRuntimeColor(cap, new Color(0.12f, 0.14f, 0.16f));
 
@@ -352,6 +353,7 @@ public static class PrototypeBoundaries
         sightGlass.name = tankName + " Oil Level";
         sightGlass.transform.SetParent(tank.transform, false);
         sightGlass.transform.localPosition = new Vector3(0f, 0f, 0.505f);
+        sightGlass.transform.localRotation = Quaternion.identity;
         sightGlass.transform.localScale = new Vector3(0.1f, 0.72f, 0.035f);
         SetRuntimeColor(sightGlass, new Color(0.85f, 0.55f, 0.08f));
     }
