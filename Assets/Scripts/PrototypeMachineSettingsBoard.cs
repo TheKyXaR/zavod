@@ -53,7 +53,12 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
         Rect panel = new Rect((Screen.width - width) * 0.5f,
             (Screen.height - height) * 0.5f, width, height);
 
+        Color previousColor = GUI.color;
+        if (machine.IsChipBinFull)
+            GUI.color = new Color(1f, 0.48f, 0.48f);
         GUI.Box(panel, GUIContent.none);
+        GUI.color = previousColor;
+
         GUI.Label(new Rect(panel.x + 24f, panel.y + 18f, width - 48f, 38f),
             "НАЛАШТУВАННЯ ЧПУ", titleStyle);
         GUI.Label(new Rect(panel.x + 24f, panel.y + 60f, width - 48f, 24f),
@@ -100,11 +105,14 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
                 machine.SetConfiguredKokile(kokileTypes[i]);
         }
 
-        GUI.Label(new Rect(panel.x + 24f, panel.y + 260f, width - 48f, 42f),
-            machine.IsWorking ? "Машина зараз працює." :
+        string status = machine.IsChipBinFull
+            ? "ПОМИЛКА: контейнер металевої стружки заповнений. Очистіть його, щоб запустити машину."
+            : machine.IsWorking ? "Машина зараз працює." :
             machine.IsComplete ? "Спочатку заберіть колесо з машини." :
             machine.HasWheel ? "Налаштування можна змінити до запуску машини." :
-            "Невідповідний тип колеса або кокіле автоматично дає брак.", bodyStyle);
+            "Невідповідний тип колеса або кокіле автоматично дає брак.";
+        GUI.Label(new Rect(panel.x + 24f, panel.y + 260f, width - 48f, 58f),
+            status, bodyStyle);
 
         if (GUI.Button(new Rect(panel.x + width - 144f, panel.y + height - 52f, 120f, 32f),
             "Закрити", buttonStyle))
@@ -127,6 +135,7 @@ public sealed class PrototypeMachineSettingsBoard : MonoBehaviour
         bodyStyle = new GUIStyle(GUI.skin.label);
         bodyStyle.fontSize = 12;
         bodyStyle.wordWrap = true;
+        bodyStyle.normal.textColor = Color.black;
     }
 
     private void Close()
