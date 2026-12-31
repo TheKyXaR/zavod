@@ -9,11 +9,12 @@ public sealed class PrototypeForkliftService : MonoBehaviour
     private static PrototypeForkliftService instance;
     private readonly Queue<PrototypeChipBin> queue = new Queue<PrototypeChipBin>();
 
-    private const float DispatchDelay = 30f;
+    private const float DispatchDelay = 10f;
     private const float DriveSpeed = 22.4f;
     private const float TurnSpeed = 4f;
     private const float ServiceDistance = 18f;
     private const float ArrivalDistance = 0.8f;
+    private const float ForkApproachDistance = 5.1f;
 
     private GameObject forklift;
     private Transform forkPlatform;
@@ -74,7 +75,7 @@ public sealed class PrototypeForkliftService : MonoBehaviour
 
             timer = DispatchDelay;
             state = JobState.Waiting;
-            Debug.Log("Zavod: forklift will leave its parking bay in 30 seconds for " + activeBin.name + ".");
+            Debug.Log("Zavod: forklift will leave its parking bay in 10 seconds for " + activeBin.name + ".");
         }
 
         switch (state)
@@ -92,7 +93,7 @@ public sealed class PrototypeForkliftService : MonoBehaviour
                 pickupDirection.y = 0f;
                 if (pickupDirection.sqrMagnitude < 0.01f) pickupDirection = forklift.transform.forward;
                 pickupDirection.Normalize();
-                Vector3 pickupPoint = activeBin.transform.position - pickupDirection * 1.7f;
+                Vector3 pickupPoint = activeBin.transform.position - pickupDirection * ForkApproachDistance;
                 pickupPoint.y = forklift.transform.position.y;
                 DriveTowards(pickupPoint);
                 if (HorizontalDistance(forklift.transform.position, pickupPoint) <= ArrivalDistance)
@@ -123,7 +124,7 @@ public sealed class PrototypeForkliftService : MonoBehaviour
                 break;
 
             case JobState.Returning:
-                Vector3 returnPoint = activeBin.HomePosition + serviceDirection * 1.7f;
+                Vector3 returnPoint = activeBin.HomePosition + serviceDirection * ForkApproachDistance;
                 returnPoint.y = forklift.transform.position.y;
                 DriveTowards(returnPoint);
                 if (HorizontalDistance(forklift.transform.position, returnPoint) <= ArrivalDistance)
