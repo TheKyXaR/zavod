@@ -868,7 +868,11 @@ public sealed class PrototypePlayer : MonoBehaviour
 
         TextMesh wheelTypeLabel = wheelRoot.transform.Find("Wheel Type Reverse Marking")?.GetComponent<TextMesh>();
         if (wheelTypeLabel != null)
-            wheelTypeLabel.transform.localScale = new Vector3(0.28f, 0.28f, 0.28f);
+        {
+            string displayName = WheelTypeUtility.IsValid(wheelType) ? WheelTypeUtility.GetDisplayName(wheelType) : "Volvo 212";
+            float textScale = displayName.Length > 8 ? 0.5f : 1f;
+            wheelTypeLabel.transform.localScale = Vector3.one * (0.28f * textScale);
+        }
 
         if (heldToolVisual != null) heldToolVisual.SetActive(false);
         heldWheel = wheelRoot;
