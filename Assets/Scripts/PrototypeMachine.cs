@@ -18,10 +18,12 @@ public sealed class PrototypeMachine : MonoBehaviour
     private bool isWorking;
     private bool isComplete;
     private bool isDefective;
+    private int machineAttempts;
 
     public bool IsWorking => isWorking;
     public bool IsComplete => isComplete;
     public bool IsDefective => isDefective;
+    public int MachineAttempts => machineAttempts;
     public bool CanAcceptWheel => !isWorking && !isComplete;
 
     private void Awake()
@@ -30,12 +32,13 @@ public sealed class PrototypeMachine : MonoBehaviour
         ApplyColor(ReadyColor);
     }
 
-    public void StartWork(bool defective)
+    public void StartWork(int attempts)
     {
         if (!CanAcceptWheel)
             return;
 
-        isDefective = defective;
+        machineAttempts = Mathf.Max(0, attempts);
+        isDefective = machineAttempts >= 4;
         StartCoroutine(WorkCycle());
     }
 
@@ -50,7 +53,7 @@ public sealed class PrototypeMachine : MonoBehaviour
         if (isDefective)
         {
             ApplyColor(DefectColor);
-            Debug.Log("Zavod: wheel became defective after its fourth machine cycle.");
+            Debug.Log("Zavod: this wheel became defective on its fourth CNC attempt.");
         }
         else
         {
