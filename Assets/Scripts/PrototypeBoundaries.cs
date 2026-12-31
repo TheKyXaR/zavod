@@ -165,6 +165,8 @@ public static class PrototypeBoundaries
         spindle.transform.rotation = Quaternion.Euler(0f, 0f, -180f);
         spindle.transform.localScale = new Vector3(1f, 0.1f, 1f);
         SetRuntimeColor(spindle, new Color(0.32f, 0.35f, 0.39f));
+        PrototypeMachineSpindle spindleTarget = spindle.AddComponent<PrototypeMachineSpindle>();
+        spindleTarget.Initialize(GameObject.Find(machineName).GetComponent<PrototypeMachine>());
 
         // Spindle head: exact Inspector transform for the left machine.
         GameObject head = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -221,10 +223,16 @@ public static class PrototypeBoundaries
         GameObject leaf = CreateBox(doorName, Vector3.zero,
             new Vector3(1.56f, 4.66f, leafDepth), new Color(0.10f, 0.29f, 0.72f));
         leaf.transform.SetParent(machine.transform, false);
-        leaf.transform.localPosition = new Vector3(localX / 5f, 0f,
+        Vector3 closedPosition = new Vector3(localX / 5f, 0f,
             faceDirection * (faceSurface - recessDepth - leafDepth * 0.5f));
+        leaf.transform.localPosition = closedPosition;
         leaf.transform.localRotation = Quaternion.identity;
         leaf.transform.localScale = new Vector3(1.56f / 5f, 4.66f / 6f, leafDepth / 2f);
+
+        PrototypeMachineDoor door = machine.GetComponent<PrototypeMachineDoor>();
+        if (door == null) door = machine.AddComponent<PrototypeMachineDoor>();
+        float openX = machine.name == "Boundary North" ? 0.19f : -0.19f;
+        door.Configure(leaf.transform, closedPosition, openX);
     }
 
     private static void CreateMachineStartButton(GameObject machine, string buttonName, Vector3 localPosition)
