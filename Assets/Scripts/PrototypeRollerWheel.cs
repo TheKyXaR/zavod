@@ -25,18 +25,21 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
     private Bounds rollersBounds;
     private Transform player;
     private int machineAttempts;
+    private string wheelType = "212";
 
     public static float GreenChancePercent { get; set; } = 50f;
 
     public bool CanBePickedUp => result == RollerResult.Yellow;
     public int MachineAttempts => machineAttempts;
+    public string WheelType => wheelType;
 
-    public void BeginProcessing(Bounds bounds, Transform playerTransform, Renderer bodyRenderer, int attempts)
+    public void BeginProcessing(Bounds bounds, Transform playerTransform, Renderer bodyRenderer, int attempts, string type)
     {
         rollersBounds = bounds;
         player = playerTransform;
         wheelBody = bodyRenderer;
         machineAttempts = Mathf.Max(0, attempts);
+        wheelType = WheelTypeUtility.IsValid(type) ? type : "212";
         StartCoroutine(ProcessWheel());
     }
 
@@ -95,7 +98,7 @@ public sealed class PrototypeRollerWheel : MonoBehaviour
             Destroy(wheelCollider);
 
         Destroy(this);
-        Debug.Log("Zavod: yellow wheel picked up for another machine cycle.");
+        Debug.Log("Zavod: yellow wheel " + wheelType + " picked up for another machine cycle.");
     }
 
     private void SetBodyColor(Color color)
