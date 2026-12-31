@@ -47,6 +47,8 @@ public static class PrototypeBoundaries
 
         CreateMachineSettingsPlate(north, "North Machine Settings Plate", -0.5f, 180f);
         CreateMachineSettingsPlate(south, "South Machine Settings Plate", 0.5f, 0f);
+        CreateMachineStartButton(north, "North Machine Start Button");
+        CreateMachineStartButton(south, "South Machine Start Button");
 
         // Add one small vertical yellow note plate to the north machine.
         GameObject notePlate = CreateBox("Yellow Machine Note Plate",
@@ -63,6 +65,18 @@ public static class PrototypeBoundaries
         CreateDefectScrapPlate(bounds);
     }
 
+
+    private static void CreateMachineStartButton(GameObject machine, string buttonName)
+    {
+        GameObject button = CreateBox(buttonName, machine.transform.position,
+            new Vector3(0.3f, 1.6f, 0.3f), new Color(0.12f, 0.35f, 0.9f));
+        button.transform.SetParent(machine.transform, false);
+        // Place the tall blue button housing just outside the machine's left side.
+        button.transform.localPosition = new Vector3(-2.7f, -0.7f, 0f);
+        button.transform.localRotation = Quaternion.identity;
+        if (button.GetComponent<PrototypeMachineStartButton>() == null)
+            button.AddComponent<PrototypeMachineStartButton>();
+    }
 
     private static void CreateMachineSettingsPlate(GameObject machine, string plateName, float localZ, float rotationY)
     {
