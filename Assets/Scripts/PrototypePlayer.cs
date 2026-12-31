@@ -202,6 +202,15 @@ public sealed class PrototypePlayer : MonoBehaviour
             return;
         }
 
+        // Place a held wheel on top of another loose wheel to build stacks and pyramids.
+        // The hit point controls the horizontal position; the supporting wheel's top
+        // surface determines the height, so wheels do not overlap.
+        if (looseWheel != null && hit.normal.y > 0.35f)
+        {
+            PlaceWheelOnWheel(hit, looseWheel);
+            return;
+        }
+
         // Any held wheel can be temporarily placed on the main floor workspace.
         if (hitFloor)
         {
@@ -259,6 +268,31 @@ public sealed class PrototypePlayer : MonoBehaviour
         heldWheelProcessed = false;
         heldWheelDefective = false;
         Debug.Log("Zavod: wheel placed on the floor workspace.");
+    }
+
+    private void PlaceWheelOnWheel(RaycastHit hit, PrototypeLooseWheel supportingWheel)
+    {
+        if (heldWheel == null || supportingWheel == null)
+            return;
+
+        GameObject placedWheel = heldWheel;
+        placedWheel.transform.SetParent(null, true);
+        placedWheel.transform.position = new Vector3(
+            hit.point.x,
+            supportingWheel.GetComponent<Collider>().bounds.max.y + WheelThickness * 0.5f,
+            hit.point.z);
+        placedWheel.transform.rotation = Quaternion.identity;
+
+        BoxCollider wheelCollider = placedWheel.AddComponent<BoxCollider>();
+        wheelCollider.size = new Vector3(1.36f, WheelThickness, 1.36f);
+
+        PrototypeLooseWheel loose = placedWheel.AddComponent<PrototypeLooseWheel>();
+        loose.Initialize(heldWheelProcessed, heldWheelDefective);
+
+        heldWheel = null;
+        heldWheelProcessed = false;
+        heldWheelDefective = false;
+        Debug.Log("Zavod: wheel stacked on another wheel.");
     }
 
     private void PickUpLooseWheel(PrototypeLooseWheel looseWheel)
