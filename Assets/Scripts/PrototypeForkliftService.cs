@@ -4,7 +4,7 @@ using UnityEngine;
 
 public sealed class PrototypeForkliftService : MonoBehaviour
 {
-    private enum JobState { Waiting, DrivingToBin, Lifting, DrivingToService, Cleaning, Returning, Lowering }
+    private enum JobState { Parked, Waiting, DrivingToBin, Lifting, DrivingToService, Cleaning, Returning, Lowering, DrivingToParking }
 
     private static PrototypeForkliftService instance;
     private readonly Queue<PrototypeChipBin> queue = new Queue<PrototypeChipBin>();
@@ -18,10 +18,12 @@ public sealed class PrototypeForkliftService : MonoBehaviour
     private GameObject forklift;
     private Transform forkPlatform;
     private PrototypeChipBin activeBin;
-    private JobState state;
+    private JobState state = JobState.Parked;
     private float timer;
     private Vector3 servicePosition;
     private Vector3 serviceDirection;
+    private Vector3 parkingPosition;
+    private Quaternion parkingRotation;
     private Vector3 forkBaseLocalPosition;
     private bool hasForkBasePosition;
 
@@ -33,6 +35,17 @@ public sealed class PrototypeForkliftService : MonoBehaviour
         return instance;
     }
 
+    private void Start()
+    {
+        ConfigureParkingBay();
+        EnsureForklift(null);
+        if (forklift != null)
+        {
+            forklift.transform.SetPositionAndRotation(parkingPosition, parkingRotation);
+            state = JobState.Parked;
+        }
+    }
+
     public void RequestPickup(PrototypeChipBin bin)
     {
         if (bin == null) return;
@@ -40,7 +53,6 @@ public sealed class PrototypeForkliftService : MonoBehaviour
         foreach (PrototypeChipBin queued in queue)
             if (queued == bin) return;
         queue.Enqueue(bin);
-        Debug.Log("Zavod: forklift pickup queued for " + bin.name + ".");
     }
 
     private void Update()
@@ -49,17 +61,21 @@ public sealed class PrototypeForkliftService : MonoBehaviour
         {
             while (queue.Count > 0 && activeBin == null)
                 activeBin = queue.Dequeue();
-            if (activeBin == null) return;
 
-            EnsureForklift(activeBin);
+            if (activeBin == null) return;
+            if (forklift == null) EnsureForklift(activeBin);
             if (forklift == null) return;
+
             timer = DispatchDelay;
             state = JobState.Waiting;
-            Debug.Log("Zavod: forklift will arrive in 30 seconds for " + activeBin.name + ".");
+            Debug.Log("Zavod: forklift will leave its parking bay in 30 seconds for " + activeBin.name + ".");
         }
 
         switch (state)
         {
+            case JobState.Parked:
+                break;
+
             case JobState.Waiting:
                 timer -= Time.deltaTime;
                 if (timer <= 0f) state = JobState.DrivingToBin;
@@ -112,7 +128,82 @@ public sealed class PrototypeForkliftService : MonoBehaviour
                         ReleaseBin();
                 }
                 break;
+
+            case JobState.DrivingToParking:
+                DriveTowards(parkingPosition);
+                if (HorizontalDistance(forklift.transform.position, parkingPosition) <= ArrivalDistance)
+                {
+                    forklift.transform.SetPositionAndRotation(parkingPosition, parkingRotation);
+                    state = JobState.Parked;
+                    Debug.Log("Zavod: forklift returned to its parking bay.");
+                }
+                break;
         }
+    }
+
+    private void ConfigureParkingBay()
+    {
+        GameObject floor = GameObject.Find("Plane");
+        Renderer floorRenderer = floor != null ? floor.GetComponent<Renderer>() : null;
+        if (floorRenderer == null)
+        {
+            parkingPosition = new Vector3(30f, 0.9f, 30f);
+            parkingRotation = Quaternion.Euler(0f, 225f, 0f);
+            return;
+        }
+
+        Bounds bounds = floorRenderer.bounds;
+        parkingPosition = new Vector3(bounds.max.x - 9f, bounds.max.y + 0.05f, bounds.max.z - 9f);
+        parkingRotation = Quaternion.Euler(0f, 225f, 0f);
+
+        if (GameObject.Find("Forklift Parking Bay") != null) return;
+
+        GameObject bay = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        bay.name = "Forklift Parking Bay";
+        bay.transform.position = new Vector3(parkingPosition.x, bounds.max.y + 0.015f, parkingPosition.z);
+        bay.transform.rotation = parkingRotation;
+        bay.transform.localScale = new Vector3(4.5f, 0.03f, 2.8f);
+        SetColor(bay, new Color(0.16f, 0.18f, 0.2f));
+
+        CreateParkingLine(bay.transform, "Parking Line Left", -1.9f);
+        CreateParkingLine(bay.transform, "Parking Line Right", 1.9f);
+        CreateParkingLabel(bay.transform);
+    }
+
+    private static void CreateParkingLine(Transform parent, string objectName, float localX)
+    {
+        GameObject line = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        line.name = objectName;
+        line.transform.SetParent(parent, false);
+        line.transform.localPosition = new Vector3(localX, 0.52f, 0f);
+        line.transform.localScale = new Vector3(0.08f, 0.04f, 2.5f);
+        SetColor(line, new Color(1f, 0.78f, 0.12f));
+        Collider col = line.GetComponent<Collider>();
+        if (col != null) Destroy(col);
+    }
+
+    private static void CreateParkingLabel(Transform parent)
+    {
+        GameObject sign = new GameObject("Parking Bay Label");
+        sign.transform.SetParent(parent, false);
+        sign.transform.localPosition = new Vector3(0f, 0.55f, -0.85f);
+        TextMesh text = sign.AddComponent<TextMesh>();
+        text.text = "FORKLIFT PARKING";
+        text.anchor = TextAnchor.MiddleCenter;
+        text.alignment = TextAlignment.Center;
+        text.characterSize = 0.12f;
+        text.fontSize = 48;
+        text.color = Color.white;
+        sign.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+    }
+
+    private static void SetColor(GameObject target, Color color)
+    {
+        Renderer renderer = target.GetComponent<Renderer>();
+        if (renderer == null) return;
+        renderer.material.color = color;
+        if (renderer.material.HasProperty("_BaseColor"))
+            renderer.material.SetColor("_BaseColor", color);
     }
 
     private void EnsureForklift(PrototypeChipBin bin)
@@ -125,14 +216,10 @@ public sealed class PrototypeForkliftService : MonoBehaviour
             return;
         }
 
-        Vector3 away = bin.transform.position - bin.HomePosition;
-        away.y = 0f;
-        if (away.sqrMagnitude < 0.01f) away = Vector3.right;
-        away.Normalize();
+        if (bin != null && parkingPosition == Vector3.zero)
+            ConfigureParkingBay();
 
-        Vector3 spawn = bin.transform.position - away * 12f;
-        spawn.y = bin.HomePosition.y - 0.9f;
-        forklift = Instantiate(prefab, spawn, Quaternion.LookRotation(away, Vector3.up));
+        forklift = Instantiate(prefab, parkingPosition, parkingRotation);
         forklift.name = "Automatic Forklift";
 
         Rigidbody body = forklift.GetComponent<Rigidbody>();
@@ -207,7 +294,7 @@ public sealed class PrototypeForkliftService : MonoBehaviour
         activeBin.CompleteReturn();
         Debug.Log("Zavod: forklift returned and emptied " + activeBin.name + ".");
         activeBin = null;
-        state = JobState.Waiting;
+        state = JobState.DrivingToParking;
     }
 
     private void DriveTowards(Vector3 target)
