@@ -227,6 +227,7 @@ public sealed class PrototypeForkliftService : MonoBehaviour
 
         forklift = Instantiate(prefab, parkingPosition, parkingRotation);
         forklift.name = "Automatic Forklift";
+        forklift.transform.localScale = Vector3.one * 3f;
 
         Rigidbody body = forklift.GetComponent<Rigidbody>();
         if (body != null)
