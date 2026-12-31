@@ -11,6 +11,17 @@ public sealed class PrototypeChipBin : MonoBehaviour
     public int ChipCount => chipCount;
     public int Capacity => MaxChips;
 
+    public void Clear()
+    {
+        for (int i = transform.childCount - 1; i >= 0; i--)
+        {
+            Transform child = transform.GetChild(i);
+            if (child.name == "Metal Chip")
+                Object.Destroy(child.gameObject);
+        }
+        chipCount = 0;
+    }
+
     public void AddChips(int amount)
     {
         for (int i = 0; i < amount && chipCount < MaxChips; i++)
