@@ -14,7 +14,7 @@ public sealed class PrototypeForkliftService : MonoBehaviour
     private const float TurnSpeed = 4f;
     private const float ServiceDistance = 18f;
     private const float ArrivalDistance = 0.8f;
-    private const float ForkApproachDistance = 3.1f;
+    private const float ForkApproachDistance = 10f;
 
     private GameObject forklift;
     private Transform forkPlatform;
